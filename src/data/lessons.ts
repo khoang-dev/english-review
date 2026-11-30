@@ -1,3 +1,4 @@
+import { shallowReactive } from 'vue'
 import type { Category, CategoryKey, Lesson, Mistake } from '@/types/lesson'
 
 /**
@@ -21,7 +22,8 @@ export const categories: Record<CategoryKey, Category> = {
   meaning: { label: 'Missing meaning', pill: 'bg-teal-50 text-teal-700 ring-teal-200' },
 }
 
-export const lessons: Lesson[] = [
+/** Lessons committed in this file. */
+export const bundledLessons: Lesson[] = [
   {
     id: 'health-and-lifestyle',
     title: 'Health & Lifestyle',
@@ -287,6 +289,12 @@ export const lessons: Lesson[] = [
     },
   },
 ]
+
+/**
+ * Every lesson: the committed ones plus those saved in the app, which
+ * src/composables/useContent.ts adds once loaded (reactive, so views update).
+ */
+export const lessons = shallowReactive<Lesson[]>([...bundledLessons])
 
 /** Lessons for one 'YYYY-MM-DD' day. */
 export function getLessonsByDate(date: string): Lesson[] {

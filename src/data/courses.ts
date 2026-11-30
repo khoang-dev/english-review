@@ -1,13 +1,14 @@
 import data from './courses.json'
 import log from './progress-log.json'
-import type { Course, CoursePart } from '@/types/course'
-import type { Snapshot } from '@/utils/pace'
+import type { Course, CoursePart, CourseSection, CourseState } from '@/types/course'
 
-/** ROOT, TRUNK and BULK — 9 weeks each. Mark a part done by setting `completed: true` in courses.json. */
-export const courses: Course[] = data.courses
-
-/** Completed-part totals of previous days; today's count comes live from courses.json. */
-export const snapshots: Snapshot[] = log.snapshots
+/**
+ * ROOT, TRUNK and BULK — 9 weeks each — and the completed totals of previous days, as committed
+ * in courses.json / progress-log.json. With a sync key, parts are ticked in the app instead and
+ * saved by api/courses.ts (see src/composables/useCourses.ts); these files are then only the
+ * starting point.
+ */
+export const seedCourseState: CourseState = { courses: data.courses, snapshots: log.snapshots }
 
 export interface PartCount {
   done: number
@@ -29,20 +30,33 @@ export function courseProgress(course: Course): PartCount {
   return count(courseParts(course))
 }
 
-export function overallProgress(): PartCount {
+export function overallProgress(courses: Course[]): PartCount {
   return count(courses.flatMap(courseParts))
 }
 
+export interface PartRef {
+  course: string
+  week: number
+  section: CourseSection
+  part: string
+  /** e.g. 'ROOT · Week 3 · Doc Reading'. */
+  label: string
+}
+
 /** The first part not yet completed, in course → week → platform → doc order. */
-export function nextPart(): string | undefined {
+export function nextPart(courses: Course[]): PartRef | undefined {
   for (const course of courses) {
     for (const week of course.weeks) {
-      for (const [section, parts] of [
-        ['Platform', week.platform],
-        ['Doc', week.doc],
-      ] as const) {
-        const part = parts.find((p) => !p.completed)
-        if (part) return `${course.name} · Week ${week.week} · ${section} ${part.name}`
+      for (const section of ['platform', 'doc'] as const) {
+        const part = week[section].find((p) => !p.completed)
+        if (part)
+          return {
+            course: course.name,
+            week: week.week,
+            section,
+            part: part.name,
+            label: `${course.name} · Week ${week.week} · ${section === 'platform' ? 'Platform' : 'Doc'} ${part.name}`,
+          }
       }
     }
   }

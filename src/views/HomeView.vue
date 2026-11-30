@@ -23,9 +23,9 @@ const { practiceDays } = useProgress()
 
 const today = todayKey()
 const elapsed = planDaysElapsed(today)
-const lessonDays = new Set(lessons.map((lesson) => lesson.date))
+const lessonDays = computed(() => new Set(lessons.map((lesson) => lesson.date)))
 
-const activeDays = computed(() => new Set([...lessonDays, ...practiceDays.value]))
+const activeDays = computed(() => new Set([...lessonDays.value, ...practiceDays.value]))
 const activeInRound = computed(
   () => PLAN_DAYS.filter((day) => day <= today && activeDays.value.has(day)).length,
 )
@@ -33,9 +33,10 @@ const currentStreak = computed(() => streak(activeDays.value, today))
 // Width is a runtime percentage (see :style below)
 const roundPercent = Math.round((elapsed / PLAN_LENGTH) * 100)
 
-const todaysLessons = getLessonsByDate(today)
-const latestLesson = [...lessons].sort((a, b) => b.date.localeCompare(a.date))[0]
-const featured = todaysLessons[0] ?? latestLesson
+// Computed: lessons saved in the app arrive after the first sync (src/composables/useContent.ts)
+const featured = computed(
+  () => getLessonsByDate(today)[0] ?? [...lessons].sort((a, b) => b.date.localeCompare(a.date))[0],
+)
 
 const stats = computed(() => [
   { label: 'Day streak', value: currentStreak.value, icon: FireFilled },
@@ -113,7 +114,7 @@ const allExercises = computed(() => mergeExercises(lessons.map(getExercises)))
       >
         <template v-if="featured">
           <p class="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-            {{ todaysLessons.length ? "Today's writing" : 'Latest writing' }}
+            {{ featured.date === today ? "Today's writing" : 'Latest writing' }}
           </p>
           <div class="flex flex-col gap-1">
             <h2 class="text-lg font-bold text-slate-900">{{ featured.title }}</h2>
@@ -141,8 +142,8 @@ const allExercises = computed(() => mergeExercises(lessons.map(getExercises)))
           </div>
         </template>
         <p v-else class="text-sm text-slate-500">
-          No writing yet. Add a lesson to <code class="text-xs">src/data/lessons.ts</code> to start
-          your plan.
+          No writing yet. Add a lesson to <code class="text-xs">src/data/lessons.ts</code> or with
+          the + button to start your plan.
         </p>
       </section>
 

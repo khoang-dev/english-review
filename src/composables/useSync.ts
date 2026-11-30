@@ -2,30 +2,24 @@ import { ref, watch } from 'vue'
 import { useProgress } from '@/composables/useProgress'
 import { mergeProgress, sameProgress } from '@/utils/progressMerge'
 import type { ProgressState } from '@/types/progress'
+import { api, AuthError, saveSyncKey, syncKey } from '@/utils/api'
+import { refreshCourses } from '@/composables/useCourses'
+import { refreshContent } from '@/composables/useContent'
 
 /**
- * Syncs practice progress with the Vercel function in api/progress.ts. Each sync downloads the
- * saved progress, merges it into this device's (newer copy of each item wins), and uploads the
- * result if it changed. Runs on start, after practising (debounced), when the tab comes back into
- * view, and when the device comes back online. Off until a sync key (SYNC_TOKEN) is entered.
+ * Syncs practice progress with the Vercel function in api/progress.ts, then reloads course
+ * progress (api/courses.ts) and the lessons / words added in the app (api/content.ts). Each sync
+ * downloads the saved progress, merges it into this device's (newer copy of each item wins), and
+ * uploads the result if it changed; the server merges it once more with anything saved in
+ * between and returns the result. Runs on start, after practising (debounced), when the tab
+ * comes back into view, and when the device comes back online. Off until a sync key
+ * (SYNC_TOKEN) is entered.
  */
 
 export type SyncStatus = 'off' | 'syncing' | 'synced' | 'offline' | 'unauthorized' | 'error'
 
-const KEY_STORAGE = 'english-review:sync-key'
-/** Same origin by default; set VITE_SYNC_API_URL to use a backend deployed elsewhere. */
-const ENDPOINT = `${import.meta.env.VITE_SYNC_API_URL ?? ''}/api/progress`
 const DEBOUNCE_MS = 2000
 
-function readKey(): string {
-  try {
-    return localStorage.getItem(KEY_STORAGE) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-const syncKey = ref(readKey())
 const status = ref<SyncStatus>(syncKey.value ? 'syncing' : 'off')
 const lastSyncedAt = ref<number | null>(null)
 
@@ -33,38 +27,30 @@ let running: Promise<void> | null = null
 let runAgain = false
 let started = false
 
-class AuthError extends Error {}
-
-async function call(method: 'GET' | 'PUT', body?: ProgressState): Promise<unknown> {
-  const response = await fetch(ENDPOINT, {
-    method,
-    cache: 'no-store',
-    headers: {
-      Authorization: `Bearer ${syncKey.value}`,
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  })
-  if (response.status === 401) throw new AuthError()
-  if (!response.ok) throw new Error(`${method} /api/progress: ${response.status}`)
-  return response.json()
-}
-
 async function runSync() {
   const { state } = useProgress()
   status.value = 'syncing'
   try {
-    const remote = (await call('GET')) as ProgressState | null
+    const remote = await api<ProgressState | null>('progress', 'GET')
     const local: ProgressState = {
       items: { ...state.items },
       practiceDays: [...state.practiceDays],
     }
-    const merged = remote ? mergeProgress(local, remote) : local
-    if (!sameProgress(merged, local)) {
-      state.items = merged.items
-      state.practiceDays = merged.practiceDays
+    let merged = remote ? mergeProgress(local, remote) : local
+    // The server merges again with whatever was saved meanwhile and returns the result
+    if (!remote || !sameProgress(merged, remote))
+      merged = await api<ProgressState>('progress', 'PUT', merged)
+    // Merge into the current state, not `local`: an exercise may have been done meanwhile
+    const current: ProgressState = {
+      items: { ...state.items },
+      practiceDays: [...state.practiceDays],
     }
-    if (!remote || !sameProgress(merged, remote)) await call('PUT', merged)
+    const result = mergeProgress(current, merged)
+    if (!sameProgress(result, current)) {
+      state.items = result.items
+      state.practiceDays = result.practiceDays
+    }
+    await Promise.all([refreshCourses(), refreshContent()])
     status.value = 'synced'
     lastSyncedAt.value = Date.now()
   } catch (error) {
@@ -91,13 +77,7 @@ function syncNow(): Promise<void> {
 }
 
 function setSyncKey(value: string) {
-  syncKey.value = value.trim()
-  try {
-    if (syncKey.value) localStorage.setItem(KEY_STORAGE, syncKey.value)
-    else localStorage.removeItem(KEY_STORAGE)
-  } catch {
-    // Storage unavailable: the key lasts until the page is closed
-  }
+  saveSyncKey(value)
   status.value = syncKey.value ? 'syncing' : 'off'
   lastSyncedAt.value = null
   void syncNow()

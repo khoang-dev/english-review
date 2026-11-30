@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { BookOutlined, CalendarOutlined, FireOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import {
+  BookOutlined,
+  CalendarOutlined,
+  FireOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+} from '@ant-design/icons-vue'
 import { tabRoute, useTab } from '@/router/tabs'
 import type { Tab } from '@/router/tabs'
 import { useSync } from '@/composables/useSync'
@@ -12,7 +18,8 @@ const navItems: { tab: Tab; label: string; icon: Component }[] = [
   { tab: 'mistakes', label: 'Mistakes', icon: BookOutlined },
 ]
 
-useSync().startSync()
+const { startSync, syncKey } = useSync()
+startSync()
 
 // RouterLink's isActive ignores the query, so compare the tab ourselves
 const currentTab = useTab()
@@ -66,6 +73,22 @@ function reload() {
                 </a>
               </RouterLink>
             </nav>
+
+            <!-- Adding needs the server (Claude drafts, saved content), so only with a sync key -->
+            <RouterLink
+              v-if="syncKey"
+              :to="tabRoute('add')"
+              aria-label="Add writing or words with Claude"
+              title="Add with Claude"
+              :class="[
+                'grid size-11 place-items-center rounded-lg text-lg transition-colors active:bg-slate-200',
+                currentTab === 'add'
+                  ? 'bg-indigo-50 text-indigo-700'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+              ]"
+            >
+              <PlusOutlined />
+            </RouterLink>
 
             <SyncButton />
 

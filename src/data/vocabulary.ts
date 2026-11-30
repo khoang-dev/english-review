@@ -1,3 +1,4 @@
+import { shallowReactive } from 'vue'
 import type { VocabDay } from '@/types/vocabulary'
 import type { BlankExercise, ExerciseSet, Flashcard, QuizQuestion } from '@/types/exercise'
 import { parseBlanks } from '@/data/exercises'
@@ -10,7 +11,8 @@ import { shuffle } from '@/utils/text'
  * - `family`: forms leading to the word, e.g. little (adj) → less (adj) → lessen (v)
  * - `blanks`: gap-filling sentences, answers in square brackets
  */
-export const vocabulary: VocabDay[] = [
+/** Vocabulary committed in this file. */
+export const bundledVocabulary: VocabDay[] = [
   {
     date: '2026-10-07',
     title: 'School attendance',
@@ -2156,6 +2158,12 @@ export const vocabulary: VocabDay[] = [
     ],
   },
 ]
+
+/**
+ * Every vocabulary day: the committed ones plus words saved in the app, which
+ * src/composables/useContent.ts merges in once loaded (reactive, so views update).
+ */
+export const vocabulary = shallowReactive<VocabDay[]>([...bundledVocabulary])
 
 /** Vocabulary for one 'YYYY-MM-DD' day, if any. */
 export function getVocabularyByDate(date: string): VocabDay | undefined {

@@ -1,7 +1,15 @@
-import type { LessonExercises } from './exercise'
+import type { LessonExercises } from './exercise.js'
 
-export type CategoryKey =
-  'articles' | 'plurals' | 'comparatives' | 'collocations' | 'word-choice' | 'meaning'
+export const CATEGORY_KEYS = [
+  'articles',
+  'plurals',
+  'comparatives',
+  'collocations',
+  'word-choice',
+  'meaning',
+] as const
+
+export type CategoryKey = (typeof CATEGORY_KEYS)[number]
 
 export interface Category {
   label: string
@@ -9,7 +17,9 @@ export interface Category {
   pill: string
 }
 
-export type IssueType = 'error' | 'warning' | 'tip' | 'correct'
+export const ISSUE_TYPES = ['error', 'warning', 'tip', 'correct'] as const
+
+export type IssueType = (typeof ISSUE_TYPES)[number]
 
 export interface Issue {
   type: IssueType
@@ -42,6 +52,8 @@ export interface FocusPoint {
 
 export interface Lesson {
   id: string
+  /** 'app' for lessons generated and saved in the app (api/content.ts), not committed here. */
+  source?: 'app'
   title: string
   /** Local day 'YYYY-MM-DD' the lesson shows up on in the daily review. */
   date: string

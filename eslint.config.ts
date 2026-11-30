@@ -9,7 +9,13 @@ export default defineConfigWithVueTs(
   },
   {
     name: 'app/files-to-ignore',
-    ignores: ['**/dist/**', '**/coverage/**', '**/.responsive-shots/**', 'src/components.d.ts'],
+    ignores: [
+      '**/dist/**',
+      '**/coverage/**',
+      '**/.vercel/**',
+      '**/.responsive-shots/**',
+      'src/components.d.ts',
+    ],
   },
   pluginVue.configs['flat/recommended'],
   vueTsConfigs.recommended,
