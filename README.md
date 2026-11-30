@@ -51,7 +51,11 @@ line. Toggle **Current** (per-course bars, next part) or **Chart**: parts comple
 daily log.
 
 With a sync key set, tick parts in the app: **Mark done** completes the next part, **Edit parts**
-opens every week's parts to tick or untick. Each change is saved by `api/courses.ts`, which also
+opens every week's parts. Tap a part to tick or untick it and note how it went: a score as you
+like to write it (`7/10`, `80%`, `band 6`), how confident you felt (1 Lost – 5 Easy) and free
+notes; the day it was ticked is kept too. Done parts with confidence 1–2 or under 60% (`x/y` or
+`%` scores) turn amber and are listed under **To redo** on the card
+(`src/components/PartDetailModal.vue`, `needsRedo` in `src/utils/courseState.ts`). Each change is saved by `api/courses.ts`, which also
 sets that day's completed total, so the charts fill in by themselves
 (`src/composables/useCourses.ts`, `src/utils/courseState.ts`). The server starts from
 `courses.json` and `src/data/progress-log.json` (completed totals of earlier days,

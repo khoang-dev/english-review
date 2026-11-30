@@ -10,13 +10,15 @@ import {
   RiseOutlined,
   WarningFilled,
 } from '@ant-design/icons-vue'
-import { courseProgress, nextPart, overallProgress } from '@/data/courses'
+import { courseProgress, nextPart, overallProgress, partsToRedo } from '@/data/courses'
 import { partKey, useCourses } from '@/composables/useCourses'
 import { formatLongDate, formatShortDate, todayKey } from '@/utils/date'
 import { dailyChanges, fillGaps, paceSummary, withToday } from '@/utils/pace'
 import { PLAN_END } from '@/utils/plan'
 import DailyBarChart from '@/components/DailyBarChart.vue'
 import CoursePartsDrawer from '@/components/CoursePartsDrawer.vue'
+import PartDetailModal from '@/components/PartDetailModal.vue'
+import type { PartId } from '@/types/course'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 
 /** Completed course parts out of all parts across ROOT, TRUNK and BULK, with pace to the deadline. */
@@ -28,6 +30,13 @@ const rows = computed(() =>
   state.courses.map((course) => ({ name: course.name, ...courseProgress(course) })),
 )
 const editing = ref(false)
+const toRedo = computed(() => partsToRedo(state.courses))
+const detailOpen = ref(false)
+const detail = ref<PartId | null>(null)
+function openPart(id: PartId) {
+  detail.value = { course: id.course, week: id.week, section: id.section, part: id.part }
+  detailOpen.value = true
+}
 const markingNext = computed(() => !!next.value && saving.value.has(partKey(next.value)))
 
 async function markNextDone() {
@@ -243,7 +252,32 @@ const paceStats = computed(() => [
         </p>
       </div>
 
+      <div v-if="toRedo.length" class="flex flex-col gap-2">
+        <p class="text-xs font-semibold tracking-wider text-amber-700 uppercase">
+          To redo ({{ toRedo.length }})
+        </p>
+        <ul class="flex flex-col gap-1.5">
+          <li v-for="item in toRedo" :key="item.label">
+            <button
+              type="button"
+              class="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-amber-50 px-3 py-2 text-left text-sm ring-1 ring-amber-200 active:bg-amber-100"
+              @click="openPart(item)"
+            >
+              <span class="min-w-0 break-words text-slate-800">{{ item.label }}</span>
+              <span class="shrink-0 text-xs font-semibold text-amber-800">
+                {{
+                  [item.data.score, item.data.confidence && `${item.data.confidence}/5`]
+                    .filter(Boolean)
+                    .join(' · ')
+                }}
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
+
       <CoursePartsDrawer v-model:open="editing" />
+      <PartDetailModal :id="detail" v-model:open="detailOpen" />
     </template>
 
     <div v-else class="flex flex-col gap-5">

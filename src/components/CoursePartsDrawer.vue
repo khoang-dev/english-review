@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
-import { CheckOutlined } from '@ant-design/icons-vue'
+import { CheckOutlined, FormOutlined } from '@ant-design/icons-vue'
 import { courseProgress, nextPart } from '@/data/courses'
 import { partKey, useCourses } from '@/composables/useCourses'
 import { useMediaQuery } from '@/composables/useMediaQuery'
-import type { CoursePart, CourseSection } from '@/types/course'
+import { needsRedo } from '@/utils/courseState'
+import PartDetailModal from '@/components/PartDetailModal.vue'
+import type { CoursePart, CourseSection, PartId } from '@/types/course'
 
-/** Tick or untick any course part; each tap is saved by api/courses.ts. */
+/** Every course part by week; tap one to tick it and note how it went (PartDetailModal). */
 const open = defineModel<boolean>('open', { required: true })
 
-const { state, saving, setPart } = useCourses()
+const { state, saving } = useCourses()
 const isDesktop = useMediaQuery('(min-width: 768px)')
 
 const courseName = ref('')
@@ -49,19 +50,15 @@ function keyOf(week: number, section: CourseSection, part: CoursePart) {
   return partKey({ course: courseName.value, week, section, part: part.name })
 }
 
-async function toggle(week: number, section: CourseSection, part: CoursePart) {
-  try {
-    await setPart({
-      course: courseName.value,
-      week,
-      section,
-      part: part.name,
-      completed: !part.completed,
-    })
-  } catch {
-    message.error(`Could not save ${part.name} — check your connection and sync key`)
-  }
+const detailOpen = ref(false)
+const detail = ref<PartId | null>(null)
+
+function openPart(week: number, section: CourseSection, part: CoursePart) {
+  detail.value = { course: courseName.value, week, section, part: part.name }
+  detailOpen.value = true
 }
+
+const hasNotes = (part: CoursePart) => !!(part.note || part.score || part.confidence !== undefined)
 </script>
 
 <template>
@@ -80,7 +77,7 @@ async function toggle(week: number, section: CourseSection, part: CoursePart) {
         <span v-if="courseCount" class="font-semibold text-slate-700">
           {{ courseName }}: {{ courseCount.done }}/{{ courseCount.total }} done.
         </span>
-        Tap a part to mark it done (or not). Today's total is logged for the daily chart.
+        Tap a part to mark it done and note how it went. Amber parts are on your "To redo" list.
       </p>
 
       <details
@@ -107,23 +104,28 @@ async function toggle(week: number, section: CourseSection, part: CoursePart) {
                 v-for="part in week[section.key]"
                 :key="part.name"
                 type="button"
-                :aria-pressed="part.completed"
+                :aria-label="`${part.name}: ${part.completed ? 'done' : 'not done'}${hasNotes(part) ? ', has notes' : ''}`"
                 :disabled="saving.has(keyOf(week.week, section.key, part))"
                 :class="[
                   'flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-colors disabled:opacity-60',
-                  part.completed
-                    ? 'bg-emerald-500 text-white active:bg-emerald-600'
-                    : 'bg-white text-slate-700 ring-1 ring-slate-200 ring-inset active:bg-slate-100',
+                  part.completed && needsRedo(part)
+                    ? 'bg-amber-500 text-white active:bg-amber-600'
+                    : part.completed
+                      ? 'bg-emerald-500 text-white active:bg-emerald-600'
+                      : 'bg-white text-slate-700 ring-1 ring-slate-200 ring-inset active:bg-slate-100',
                 ]"
-                @click="toggle(week.week, section.key, part)"
+                @click="openPart(week.week, section.key, part)"
               >
                 <CheckOutlined v-if="part.completed" />
                 {{ part.name }}
+                <FormOutlined v-if="hasNotes(part)" class="text-xs opacity-80" />
               </button>
             </div>
           </div>
         </div>
       </details>
     </div>
+
+    <PartDetailModal :id="detail" v-model:open="detailOpen" />
   </a-drawer>
 </template>

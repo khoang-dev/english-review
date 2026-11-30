@@ -1,6 +1,7 @@
 import data from './courses.json'
 import log from './progress-log.json'
-import type { Course, CoursePart, CourseSection, CourseState } from '@/types/course'
+import { needsRedo } from '@/utils/courseState'
+import type { Course, CoursePart, CourseSection, CourseState, PartId } from '@/types/course'
 
 /**
  * ROOT, TRUNK and BULK — 9 weeks each — and the completed totals of previous days, as committed
@@ -34,11 +35,7 @@ export function overallProgress(courses: Course[]): PartCount {
   return count(courses.flatMap(courseParts))
 }
 
-export interface PartRef {
-  course: string
-  week: number
-  section: CourseSection
-  part: string
+export interface PartRef extends PartId {
   /** e.g. 'ROOT · Week 3 · Doc Reading'. */
   label: string
 }
@@ -55,10 +52,47 @@ export function nextPart(courses: Course[]): PartRef | undefined {
             week: week.week,
             section,
             part: part.name,
-            label: `${course.name} · Week ${week.week} · ${section === 'platform' ? 'Platform' : 'Doc'} ${part.name}`,
+            label: label(course.name, week.week, section, part.name),
           }
       }
     }
   }
   return undefined
+}
+
+const SECTION_LABEL: Record<CourseSection, string> = { platform: 'Platform', doc: 'Doc' }
+
+function label(course: string, week: number, section: CourseSection, part: string): string {
+  return `${course} · Week ${week} · ${SECTION_LABEL[section]} ${part}`
+}
+
+export function partLabel(id: PartId): string {
+  return label(id.course, id.week, id.section, id.part)
+}
+
+export function findPart(courses: Course[], id: PartId): CoursePart | undefined {
+  return courses
+    .find((course) => course.name === id.course)
+    ?.weeks.find((week) => week.week === id.week)
+    ?.[id.section].find((part) => part.name === id.part)
+}
+
+/** Completed parts worth doing again (low confidence or score), in course order. */
+export function partsToRedo(courses: Course[]): (PartRef & { data: CoursePart })[] {
+  return courses.flatMap((course) =>
+    course.weeks.flatMap((week) =>
+      (['platform', 'doc'] as const).flatMap((section) =>
+        week[section]
+          .filter((part) => part.completed && needsRedo(part))
+          .map((part) => ({
+            course: course.name,
+            week: week.week,
+            section,
+            part: part.name,
+            label: label(course.name, week.week, section, part.name),
+            data: part,
+          })),
+      ),
+    ),
+  )
 }

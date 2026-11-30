@@ -1,9 +1,10 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { seedCourseState } from '@/data/courses'
 import { api, syncKey } from '@/utils/api'
-import { applyPartChange, isCourseState } from '@/utils/courseState'
+import { applyPartChange, applyPartNote, isCourseState } from '@/utils/courseState'
 import { todayKey } from '@/utils/date'
-import type { CourseState, PartChange } from '@/types/course'
+import { findPart } from '@/data/courses'
+import type { CourseState, PartChange, PartId, PartNoteChange } from '@/types/course'
 
 /**
  * Course progress (which parts are completed, and each day's completed total). Starts from the
@@ -44,7 +45,7 @@ function replace(next: CourseState) {
   state.snapshots = next.snapshots
 }
 
-export function partKey(change: Pick<PartChange, 'course' | 'week' | 'section' | 'part'>): string {
+export function partKey(change: PartId): string {
   return `${change.course}/${change.week}/${change.section}/${change.part}`
 }
 
@@ -78,6 +79,35 @@ async function setPart(change: Omit<PartChange, 'date'>): Promise<void> {
   }
 }
 
+/** Save a part's score, confidence and note: shown at once, put back if saving fails. */
+async function setPartNote(change: PartNoteChange): Promise<void> {
+  const before = findPart(state.courses, change)
+  if (!before) return
+  const previous: PartNoteChange = {
+    ...change,
+    score: before.score ?? '',
+    confidence: before.confidence ?? null,
+    note: before.note ?? '',
+  }
+  const optimistic = applyPartNote(state, change)
+  if (!optimistic) return
+  const key = partKey(change)
+  saving.value = new Set(saving.value).add(key)
+  replace(optimistic)
+  try {
+    const saved = await api<CourseState>('courses', 'PATCH', change)
+    if (isCourseState(saved)) replace(saved)
+  } catch (error) {
+    const undone = applyPartNote(state, previous)
+    if (undone) replace(undone)
+    throw error
+  } finally {
+    const next = new Set(saving.value)
+    next.delete(key)
+    saving.value = next
+  }
+}
+
 export function useCourses() {
   return {
     state,
@@ -85,5 +115,6 @@ export function useCourses() {
     /** Parts can be ticked only with a sync key, since the server keeps the shared copy. */
     canEdit: computed(() => !!syncKey.value),
     setPart,
+    setPartNote,
   }
 }
