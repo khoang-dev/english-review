@@ -16,7 +16,7 @@ import { checkAuth, corsHeaders, isRecord, json, readJson } from './_lib/http.js
  */
 
 const CORS = corsHeaders('POST')
-const MODEL = 'claude-opus-5-5'
+const MODEL = 'claude-sonnet-5-5'
 const MAX_TEXT = 8000
 const MAX_WORDS = 40
 const DATE = /^\d{4}-\d{2}-\d{2}$/

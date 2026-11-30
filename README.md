@@ -89,7 +89,7 @@ device.
   `src/utils/progressMerge.ts`). It runs on start, a couple of seconds after practising, when the
   tab comes back into view and when the device is back online.
 - `api/courses.ts` — course parts and daily totals (see **Course progress**).
-- `api/generate.ts` — drafts a lesson or vocabulary cards with Claude (`claude-opus-5-5`,
+- `api/generate.ts` — drafts a lesson or vocabulary cards with Claude (`claude-sonnet-5-5`,
   structured JSON output); nothing is stored. `api/content.ts` saves the lessons and words you
   keep (see **Adding with Claude**).
 
