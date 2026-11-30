@@ -1,4 +1,4 @@
-import type { BlankInput } from './exercise'
+import type { BlankInput } from './exercise.js'
 
 /** One form in a word family, e.g. `satisfy (v)` on the way to `unsatisfactory`. */
 export interface WordForm {

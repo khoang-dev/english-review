@@ -1,4 +1,4 @@
-import type { CategoryKey, Issue, Sentence } from './lesson'
+import type { CategoryKey, Issue, Sentence } from './lesson.js'
 
 /* ---- Authoring shapes (optional `exercises` on a lesson in src/data/lessons.ts) ---- */
 

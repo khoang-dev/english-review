@@ -20,14 +20,13 @@ const route = useRoute()
 const router = useRouter()
 
 const today = todayKey()
-const reviewDays = new Set([
-  ...lessons.map((lesson) => lesson.date),
-  ...vocabulary.map((day) => day.date),
-])
+const reviewDays = computed(
+  () => new Set([...lessons.map((lesson) => lesson.date), ...vocabulary.map((day) => day.date)]),
+)
 
 // Every day from the newest (today, or a later lesson) back to the oldest lesson — newest first
 const days = computed(() => {
-  const dates = [...reviewDays, today].sort()
+  const dates = [...reviewDays.value, today].sort()
   const newest = dates.at(-1) ?? today
   const count = Math.max(MIN_DAYS, diffDays(newest, dates[0] ?? today) + 1)
   return Array.from({ length: count }, (_, i) => addDays(newest, -i))
@@ -51,13 +50,13 @@ const activeIndex = computed<number>({
 /** Closest day with a review to `day` (searching older days first). */
 function nearestReview(day: string): string | null {
   const i = days.value.indexOf(day)
-  const older = days.value.slice(i + 1).find((d) => reviewDays.has(d))
+  const older = days.value.slice(i + 1).find((d) => reviewDays.value.has(d))
   return (
     older ??
     days.value
       .slice(0, i)
       .reverse()
-      .find((d) => reviewDays.has(d)) ??
+      .find((d) => reviewDays.value.has(d)) ??
     null
   )
 }

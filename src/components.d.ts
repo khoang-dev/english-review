@@ -11,11 +11,13 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AAlert: typeof import('ant-design-vue/es')['Alert']
     AButton: typeof import('ant-design-vue/es')['Button']
     AConfigProvider: typeof import('ant-design-vue/es')['ConfigProvider']
     ADrawer: typeof import('ant-design-vue/es')['Drawer']
     AInput: typeof import('ant-design-vue/es')['Input']
     AInputPassword: typeof import('ant-design-vue/es')['InputPassword']
+    APopconfirm: typeof import('ant-design-vue/es')['Popconfirm']
     ASegmented: typeof import('ant-design-vue/es')['Segmented']
     ATextarea: typeof import('ant-design-vue/es')['Textarea']
     CategoryPill: typeof import('./components/CategoryPill.vue')['default']

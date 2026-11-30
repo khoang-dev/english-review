@@ -89,6 +89,9 @@ device.
   `src/utils/progressMerge.ts`). It runs on start, a couple of seconds after practising, when the
   tab comes back into view and when the device is back online.
 - `api/courses.ts` — course parts and daily totals (see **Course progress**).
+- `api/generate.ts` — drafts a lesson or vocabulary cards with Claude (`claude-opus-5-5`,
+  structured JSON output); nothing is stored. `api/content.ts` saves the lessons and words you
+  keep (see **Adding with Claude**).
 
 Shared helpers (auth, Redis, compare-and-set) live in `api/_lib/`; logic used by both the app and
 the functions lives in `src/utils/` and is imported from `api/` with relative `.js` paths.
@@ -101,12 +104,31 @@ Set up once on Vercel:
    project. It adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
 3. **Settings → Environment Variables** → add `SYNC_TOKEN`, a long random string (e.g.
    `openssl rand -base64 32`). This is the sync key you type into the app.
-4. Redeploy, open the app, tap the cloud button and enter the key.
+4. For **Adding with Claude**, also add `ANTHROPIC_API_KEY` (an API key from the Claude Console).
+   Each draft is one paid API call.
+5. Redeploy, open the app, tap the cloud button and enter the key.
 
 Without a key the app works as before, saving to this browser only. `npm run dev` doesn't serve
 `api/`; run `npx vercel dev` to try it locally (`npx vercel build` checks that the functions
 compile), or set `VITE_SYNC_API_URL` to a deployed origin
 (the function allows cross-origin requests; the key is still required).
+
+## Adding with Claude
+
+With a sync key set, the **+** button in the header opens `/?tab=add` (`src/views/AddView.vue`):
+
+- **Writing** — paste what you wrote; Claude splits it into sentences and returns a `Lesson`
+  (highlights, corrections, issues by category, focus rules, score), explained in Vietnamese.
+- **Vocabulary** — one word or phrase per line, plus the reading they came from if you like;
+  Claude returns cards (meaning, IPA, the part to remember, word family, example) and gap-fill
+  sentences.
+
+Pick the day, check the preview (you can already practise it), then **Save**. Saved items live in
+Redis (`api/content.ts`), are cached on the device and merged with `src/data/lessons.ts` /
+`src/data/vocabulary.ts` (`src/composables/useContent.ts`, `src/utils/content.ts`), so they show
+in the daily review, mistakes and practice like committed ones. The same page lists what was
+added and can remove it. Generating can take a minute or two; `vercel.json` gives
+`api/generate.ts` up to 300 s.
 
 ## Daily review
 

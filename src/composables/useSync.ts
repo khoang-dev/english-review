@@ -4,14 +4,16 @@ import { mergeProgress, sameProgress } from '@/utils/progressMerge'
 import type { ProgressState } from '@/types/progress'
 import { api, AuthError, saveSyncKey, syncKey } from '@/utils/api'
 import { refreshCourses } from '@/composables/useCourses'
+import { refreshContent } from '@/composables/useContent'
 
 /**
  * Syncs practice progress with the Vercel function in api/progress.ts, then reloads course
- * progress from api/courses.ts. Each sync downloads the saved progress, merges it into this
- * device's (newer copy of each item wins), and uploads the result if it changed; the server
- * merges it once more with anything saved in between and returns the result. Runs on start,
- * after practising (debounced), when the tab comes back into view, and when the device comes
- * back online. Off until a sync key (SYNC_TOKEN) is entered.
+ * progress (api/courses.ts) and the lessons / words added in the app (api/content.ts). Each sync
+ * downloads the saved progress, merges it into this device's (newer copy of each item wins), and
+ * uploads the result if it changed; the server merges it once more with anything saved in
+ * between and returns the result. Runs on start, after practising (debounced), when the tab
+ * comes back into view, and when the device comes back online. Off until a sync key
+ * (SYNC_TOKEN) is entered.
  */
 
 export type SyncStatus = 'off' | 'syncing' | 'synced' | 'offline' | 'unauthorized' | 'error'
@@ -48,7 +50,7 @@ async function runSync() {
       state.items = result.items
       state.practiceDays = result.practiceDays
     }
-    await refreshCourses()
+    await Promise.all([refreshCourses(), refreshContent()])
     status.value = 'synced'
     lastSyncedAt.value = Date.now()
   } catch (error) {

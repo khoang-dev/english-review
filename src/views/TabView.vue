@@ -13,6 +13,7 @@ const views: Record<Tab, Component> = {
   review: ReviewView,
   mistakes: defineAsyncComponent(() => import('./MistakesView.vue')),
   youpass: defineAsyncComponent(() => import('./YouPassView.vue')),
+  add: defineAsyncComponent(() => import('./AddView.vue')),
 }
 
 const tab = useTab()
