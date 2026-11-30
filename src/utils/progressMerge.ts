@@ -1,4 +1,4 @@
-import type { ItemStat, ProgressState } from '@/types/progress'
+import type { ItemStat, ProgressState } from '../types/progress.js'
 
 /** `a` is the newer copy of the same item: latest change wins, then latest day, then most attempts. */
 function isNewer(a: ItemStat, b: ItemStat): boolean {

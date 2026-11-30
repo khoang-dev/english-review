@@ -6,7 +6,8 @@ import type { ProgressState } from '@/types/progress'
 /**
  * Syncs practice progress with the Vercel function in api/progress.ts. Each sync downloads the
  * saved progress, merges it into this device's (newer copy of each item wins), and uploads the
- * result if it changed. Runs on start, after practising (debounced), when the tab comes back into
+ * result if it changed; the server merges it once more with anything saved in between and
+ * returns the result. Runs on start, after practising (debounced), when the tab comes back into
  * view, and when the device comes back online. Off until a sync key (SYNC_TOKEN) is entered.
  */
 
@@ -59,12 +60,20 @@ async function runSync() {
       items: { ...state.items },
       practiceDays: [...state.practiceDays],
     }
-    const merged = remote ? mergeProgress(local, remote) : local
-    if (!sameProgress(merged, local)) {
-      state.items = merged.items
-      state.practiceDays = merged.practiceDays
+    let merged = remote ? mergeProgress(local, remote) : local
+    // The server merges again with whatever was saved meanwhile and returns the result
+    if (!remote || !sameProgress(merged, remote))
+      merged = (await call('PUT', merged)) as ProgressState
+    // Merge into the current state, not `local`: an exercise may have been done meanwhile
+    const current: ProgressState = {
+      items: { ...state.items },
+      practiceDays: [...state.practiceDays],
     }
-    if (!remote || !sameProgress(merged, remote)) await call('PUT', merged)
+    const result = mergeProgress(current, merged)
+    if (!sameProgress(result, current)) {
+      state.items = result.items
+      state.practiceDays = result.practiceDays
+    }
     status.value = 'synced'
     lastSyncedAt.value = Date.now()
   } catch (error) {
