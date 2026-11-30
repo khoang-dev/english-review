@@ -1,5 +1,6 @@
 import { computed, reactive, watch } from 'vue'
 import { todayKey } from '@/utils/date'
+import { isDue, schedule } from '@/utils/srs'
 import type { ItemStat, ProgressState } from '@/types/progress'
 
 /**
@@ -41,22 +42,28 @@ function markPracticedToday() {
 
 /** Record one attempt at an exercise. */
 function record(id: string, correct: boolean) {
-  const stat = state.items[id] ?? { right: 0, wrong: 0, last: '', known: false }
-  if (correct) stat.right++
-  else stat.wrong++
-  stat.last = todayKey()
-  stat.known = correct
-  stat.updatedAt = Date.now()
-  state.items[id] = stat
+  const today = todayKey()
+  const stat = schedule(
+    state.items[id] ?? { right: 0, wrong: 0, last: '', known: false },
+    correct,
+    today,
+  )
+  state.items[id] = {
+    ...stat,
+    right: stat.right + (correct ? 1 : 0),
+    wrong: stat.wrong + (correct ? 0 : 1),
+    last: today,
+    known: correct,
+    updatedAt: Date.now(),
+  }
   markPracticedToday()
 }
 
 /** Mark an item as known / not known without counting an attempt (e.g. rewrite "mastered"). */
 function setKnown(id: string, known: boolean) {
-  const stat = state.items[id] ?? { right: 0, wrong: 0, last: todayKey(), known }
-  stat.known = known
-  stat.updatedAt = Date.now()
-  state.items[id] = stat
+  const today = todayKey()
+  const stat = schedule(state.items[id] ?? { right: 0, wrong: 0, last: today, known }, known, today)
+  state.items[id] = { ...stat, known, updatedAt: Date.now() }
   markPracticedToday()
 }
 
@@ -69,6 +76,11 @@ function needsReview(id: string): boolean {
   return !state.items[id]?.known
 }
 
+/** Practised before and due for review today (or overdue); see src/utils/srs.ts. */
+function isDueToday(id: string): boolean {
+  return isDue(state.items[id], todayKey())
+}
+
 function reset() {
   state.items = {}
   state.practiceDays = []
@@ -77,5 +89,5 @@ function reset() {
 const practiceDays = computed(() => new Set(state.practiceDays))
 
 export function useProgress() {
-  return { state, practiceDays, record, setKnown, stat, needsReview, reset }
+  return { state, practiceDays, record, setKnown, stat, needsReview, isDueToday, reset }
 }

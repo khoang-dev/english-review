@@ -6,6 +6,10 @@ export interface ItemStat {
   last: string
   /** The last attempt was right (or the item was marked as known). */
   known: boolean
+  /** Right answers in a row; sets how far away the next review is (src/utils/srs.ts). */
+  streak?: number
+  /** Day key the item should be reviewed again on. */
+  due?: string
   /** Time of the last change (ms since epoch), used to pick the newer copy when syncing. */
   updatedAt?: number
 }

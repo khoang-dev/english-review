@@ -80,6 +80,12 @@ hand-written ones with the optional `exercises` field on a lesson (types in
 Results are kept in `localStorage` (`src/composables/useProgress.ts`) and feed the review summary
 and the 30-day grid.
 
+**Review today** on the plan page is a spaced-repetition queue over every practised exercise,
+lessons and vocabulary alike (`src/utils/srs.ts`): a wrong answer brings an item back the next
+day, each right answer in a row pushes it out further (1, 3, 7, 14, 30, 60 days). Right answers
+before an item is due don't move it, so practising twice in a day can't skip the spacing. The
+schedule (`streak`, `due`) is part of each item's progress, so it syncs too.
+
 ## Progress sync (Vercel backend)
 
 The backend is a few Vercel functions in `api/` that keep JSON values in Upstash Redis, all behind

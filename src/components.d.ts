@@ -28,6 +28,7 @@ declare module 'vue' {
     DateStrip: typeof import('./components/DateStrip.vue')['default']
     DayCarousel: typeof import('./components/DayCarousel.vue')['default']
     DayEmpty: typeof import('./components/DayEmpty.vue')['default']
+    DueReview: typeof import('./components/DueReview.vue')['default']
     FillBlanks: typeof import('./components/practice/FillBlanks.vue')['default']
     FlashcardDeck: typeof import('./components/practice/FlashcardDeck.vue')['default']
     HighlightText: typeof import('./components/HighlightText.vue')['default']
