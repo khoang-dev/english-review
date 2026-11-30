@@ -19,6 +19,7 @@ declare module 'vue' {
     ASegmented: typeof import('ant-design-vue/es')['Segmented']
     ATextarea: typeof import('ant-design-vue/es')['Textarea']
     CategoryPill: typeof import('./components/CategoryPill.vue')['default']
+    CoursePartsDrawer: typeof import('./components/CoursePartsDrawer.vue')['default']
     CourseProgress: typeof import('./components/CourseProgress.vue')['default']
     DailyBarChart: typeof import('./components/DailyBarChart.vue')['default']
     DateStrip: typeof import('./components/DateStrip.vue')['default']

@@ -44,15 +44,19 @@ phrases not mastered yet, and a button to practise only the weak items.
 ## Course progress
 
 `src/data/courses.json` lists the ROOT, TRUNK and BULK courses: 9 weeks each, every week with 12
-Platform parts and 4 Doc parts. Set `"completed": true` on a part when it's done. The **Course
-progress** card shows completed / all parts, the parts per day needed to finish by 31 Dec, and
-whether you're ahead of, on, or behind the target line. Toggle **Current** (per-course bars, next
-part) or **Chart**: parts completed per day (against the parts/day needed), the % increase of the
-completed total vs. the previous day, and a daily log.
+Platform parts and 4 Doc parts. The **Course progress** card shows completed / all parts, the
+parts per day needed to finish by 31 Dec, and whether you're ahead of, on, or behind the target
+line. Toggle **Current** (per-course bars, next part) or **Chart**: parts completed per day
+(against the parts/day needed), the % increase of the completed total vs. the previous day, and a
+daily log.
 
-Today's count always comes live from `courses.json`. `src/data/progress-log.json` stores the
-completed totals of previous days (`{ "date": "2026-10-02", "completed": 45 }`); add the previous
-day's total there to keep the charts going. A day missing from the log counts as 0 parts.
+With a sync key set, tick parts in the app: **Mark done** completes the next part, **Edit parts**
+opens every week's parts to tick or untick. Each change is saved by `api/courses.ts`, which also
+sets that day's completed total, so the charts fill in by themselves
+(`src/composables/useCourses.ts`, `src/utils/courseState.ts`). The server starts from
+`courses.json` and `src/data/progress-log.json` (completed totals of earlier days,
+`{ "date": "2026-10-02", "completed": 45 }`); after the first change the saved copy wins, so
+editing those files no longer changes the app. Without a key the app shows the committed files.
 
 ## Practice
 
@@ -74,13 +78,20 @@ and the 30-day grid.
 
 ## Progress sync (Vercel backend)
 
-Practice results sync across devices through one Vercel function, `api/progress.ts`, which stores
-the progress as a single JSON value in Upstash Redis. The cloud button in the header opens the
-sync drawer: enter the sync key once per device. Each sync downloads the saved progress, merges it
-with the device's own (the newer copy of each exercise wins, practised days are combined) and
-uploads the result (`src/composables/useSync.ts`, `src/utils/progressMerge.ts`). It runs on start,
-a couple of seconds after practising, when the tab comes back into view and when the device is
-back online.
+The backend is a few Vercel functions in `api/` that keep JSON values in Upstash Redis, all behind
+the same sync key. The cloud button in the header opens the sync drawer: enter the key once per
+device.
+
+- `api/progress.ts` — practice results. Each sync downloads the saved progress, merges it with the
+  device's own (the newer copy of each exercise wins, practised days are combined) and uploads the
+  result; the server merges once more with whatever was saved meanwhile, as a compare-and-set, so
+  two devices syncing at once don't overwrite each other (`src/composables/useSync.ts`,
+  `src/utils/progressMerge.ts`). It runs on start, a couple of seconds after practising, when the
+  tab comes back into view and when the device is back online.
+- `api/courses.ts` — course parts and daily totals (see **Course progress**).
+
+Shared helpers (auth, Redis, compare-and-set) live in `api/_lib/`; logic used by both the app and
+the functions lives in `src/utils/` and is imported from `api/` with relative `.js` paths.
 
 Set up once on Vercel:
 
@@ -93,7 +104,8 @@ Set up once on Vercel:
 4. Redeploy, open the app, tap the cloud button and enter the key.
 
 Without a key the app works as before, saving to this browser only. `npm run dev` doesn't serve
-`api/`; run `npx vercel dev` to try sync locally, or set `VITE_SYNC_API_URL` to a deployed origin
+`api/`; run `npx vercel dev` to try it locally (`npx vercel build` checks that the functions
+compile), or set `VITE_SYNC_API_URL` to a deployed origin
 (the function allows cross-origin requests; the key is still required).
 
 ## Daily review

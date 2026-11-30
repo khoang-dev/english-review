@@ -1,42 +1,65 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { message } from 'ant-design-vue'
 import {
   CheckCircleFilled,
+  CheckOutlined,
+  EditOutlined,
   ExclamationCircleFilled,
   ReadOutlined,
   RiseOutlined,
   WarningFilled,
 } from '@ant-design/icons-vue'
-import { courseProgress, courses, nextPart, overallProgress, snapshots } from '@/data/courses'
+import { courseProgress, nextPart, overallProgress } from '@/data/courses'
+import { partKey, useCourses } from '@/composables/useCourses'
 import { formatLongDate, formatShortDate, todayKey } from '@/utils/date'
 import { dailyChanges, fillGaps, paceSummary, withToday } from '@/utils/pace'
 import { PLAN_END } from '@/utils/plan'
 import DailyBarChart from '@/components/DailyBarChart.vue'
+import CoursePartsDrawer from '@/components/CoursePartsDrawer.vue'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 
 /** Completed course parts out of all parts across ROOT, TRUNK and BULK, with pace to the deadline. */
 const today = todayKey()
-const overall = overallProgress()
-const next = nextPart()
-const rows = courses.map((course) => ({ name: course.name, ...courseProgress(course) }))
+const { state, saving, canEdit, setPart } = useCourses()
+const overall = computed(() => overallProgress(state.courses))
+const next = computed(() => nextPart(state.courses))
+const rows = computed(() =>
+  state.courses.map((course) => ({ name: course.name, ...courseProgress(course) })),
+)
+const editing = ref(false)
+const markingNext = computed(() => !!next.value && saving.value.has(partKey(next.value)))
+
+async function markNextDone() {
+  const part = next.value
+  if (!part) return
+  try {
+    await setPart({ ...part, completed: true })
+    message.success(`${part.label} done`)
+  } catch {
+    message.error('Could not save — check your connection and sync key')
+  }
+}
 
 const one = (n: number) => (Math.round(n * 10) / 10).toString()
 
-// The log plus today's live count from courses.json; days missing from the log reuse the previous day
-const series = fillGaps(withToday(snapshots, { date: today, completed: overall.done }), today)
-const pace = paceSummary(series, overall.total, PLAN_END, today)
-const days = dailyChanges(series, today)
-const changes = days.filter((day) => day.parts !== undefined)
+// The log plus today's live count; days missing from the log reuse the previous day
+const series = computed(() =>
+  fillGaps(withToday(state.snapshots, { date: today, completed: overall.value.done }), today),
+)
+const pace = computed(() => paceSummary(series.value, overall.value.total, PLAN_END, today))
+const days = computed(() => dailyChanges(series.value, today))
+const changes = computed(() => days.value.filter((day) => day.parts !== undefined))
 
 // Charts show the most recent days only: 5 on phones, 10 from tablet/laptop width up
 const isWide = useMediaQuery('(min-width: 768px)')
-const recent = computed(() => changes.slice(isWide.value ? -10 : -5))
+const recent = computed(() => changes.value.slice(isWide.value ? -10 : -5))
 
 const partsPoints = computed(() =>
   recent.value.map((day) => ({
     date: day.date,
     value: day.parts,
-    detail: `${day.completed} of ${overall.total} completed`,
+    detail: `${day.completed} of ${overall.value.total} completed`,
   })),
 )
 const percentPoints = computed(() =>
@@ -73,33 +96,34 @@ function setMode(value: Mode) {
 }
 
 const statusView = computed(() => {
-  const behind = Math.round(-pace.gap)
-  if (pace.status === 'done')
+  const p = pace.value
+  const behind = Math.round(-p.gap)
+  if (p.status === 'done')
     return { tone: 'good', icon: CheckCircleFilled, title: 'All parts completed 🎉', detail: '' }
-  if (pace.willMiss)
+  if (p.willMiss)
     return {
       tone: 'critical',
       icon: WarningFilled,
       title: 'At risk of missing the deadline',
-      detail: pace.projectedFinish
-        ? `At your last-7-days pace (${one(pace.recentPerDay ?? 0)}/day) you'd finish on ${formatLongDate(pace.projectedFinish)}. Do ${one(pace.requiredPerDay)} parts/day to finish by ${formatShortDate(PLAN_END)}.`
-        : `No parts completed recently. Do ${one(pace.requiredPerDay)} parts/day to finish by ${formatShortDate(PLAN_END)}.`,
+      detail: p.projectedFinish
+        ? `At your last-7-days pace (${one(p.recentPerDay ?? 0)}/day) you'd finish on ${formatLongDate(p.projectedFinish)}. Do ${one(p.requiredPerDay)} parts/day to finish by ${formatShortDate(PLAN_END)}.`
+        : `No parts completed recently. Do ${one(p.requiredPerDay)} parts/day to finish by ${formatShortDate(PLAN_END)}.`,
     }
-  if (pace.status === 'behind')
+  if (p.status === 'behind')
     return {
       tone: 'warning',
       icon: ExclamationCircleFilled,
       title: `Behind target by ${behind} ${behind === 1 ? 'part' : 'parts'}`,
-      detail: `Catch up with ${one(pace.requiredPerDay)} parts/day until ${formatShortDate(PLAN_END)}.`,
+      detail: `Catch up with ${one(p.requiredPerDay)} parts/day until ${formatShortDate(PLAN_END)}.`,
     }
   return {
     tone: 'good',
-    icon: pace.status === 'ahead' ? RiseOutlined : CheckCircleFilled,
+    icon: p.status === 'ahead' ? RiseOutlined : CheckCircleFilled,
     title:
-      pace.status === 'ahead'
-        ? `Ahead of target by ${Math.round(pace.gap)} parts`
+      p.status === 'ahead'
+        ? `Ahead of target by ${Math.round(p.gap)} parts`
         : 'On track for the deadline',
-    detail: `Keep ${one(pace.requiredPerDay)} parts/day to finish by ${formatShortDate(PLAN_END)}.`,
+    detail: `Keep ${one(p.requiredPerDay)} parts/day to finish by ${formatShortDate(PLAN_END)}.`,
   }
 })
 
@@ -109,11 +133,11 @@ const toneClass: Record<string, string> = {
   critical: 'bg-red-50 text-red-800 ring-red-200',
 }
 
-const paceStats = [
-  { label: 'Parts / day', value: pace.remaining ? one(pace.requiredPerDay) : '0' },
-  { label: 'Remaining', value: pace.remaining },
-  { label: 'Days left', value: pace.daysLeft },
-]
+const paceStats = computed(() => [
+  { label: 'Parts / day', value: pace.value.remaining ? one(pace.value.requiredPerDay) : '0' },
+  { label: 'Remaining', value: pace.value.remaining },
+  { label: 'Days left', value: pace.value.daysLeft },
+])
 </script>
 
 <template>
@@ -191,12 +215,35 @@ const paceStats = [
         </li>
       </ul>
 
-      <p class="rounded-2xl bg-slate-50 px-3 py-2.5 text-sm break-words text-slate-600">
-        <template v-if="next">
-          Next up: <span class="font-semibold text-slate-800">{{ next }}</span>
-        </template>
-        <template v-else>All courses completed 🎉</template>
-      </p>
+      <div class="flex flex-col gap-2 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
+        <p class="min-w-0 break-words">
+          <template v-if="next">
+            Next up: <span class="font-semibold text-slate-800">{{ next.label }}</span>
+          </template>
+          <template v-else>All courses completed 🎉</template>
+        </p>
+        <div v-if="canEdit" class="flex flex-wrap gap-2">
+          <a-button
+            v-if="next"
+            type="primary"
+            size="large"
+            :loading="markingNext"
+            @click="markNextDone"
+          >
+            <template #icon><CheckOutlined /></template>
+            Mark done
+          </a-button>
+          <a-button size="large" @click="editing = true">
+            <template #icon><EditOutlined /></template>
+            Edit parts
+          </a-button>
+        </div>
+        <p v-else class="text-xs text-slate-500">
+          Enter the sync key (cloud button) to tick parts here.
+        </p>
+      </div>
+
+      <CoursePartsDrawer v-model:open="editing" />
     </template>
 
     <div v-else class="flex flex-col gap-5">
@@ -204,8 +251,7 @@ const paceStats = [
         v-if="!changes.length"
         class="rounded-2xl bg-slate-50 px-3 py-6 text-center text-sm text-slate-500"
       >
-        Day-by-day charts start once previous days are logged in
-        <code class="text-xs">src/data/progress-log.json</code>.
+        Day-by-day charts start once parts are ticked on two different days.
       </div>
       <template v-else>
         <DailyBarChart

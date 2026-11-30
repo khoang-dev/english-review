@@ -1,10 +1,7 @@
 import { addDays, diffDays } from './date'
+import type { Snapshot } from '@/types/course'
 
-/** Completed-part count recorded on one day. */
-export interface Snapshot {
-  date: string
-  completed: number
-}
+export type { Snapshot }
 
 export type PaceStatus = 'done' | 'ahead' | 'on-track' | 'behind'
 
