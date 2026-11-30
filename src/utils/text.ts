@@ -45,3 +45,49 @@ export function shuffle<T>(items: readonly T[]): T[] {
   }
   return result
 }
+
+export interface WordCheck {
+  word: string
+  /** Typed correctly (in order). */
+  ok: boolean
+}
+
+/**
+ * Words of `expected` marked as typed or missed, comparing normalised words in order (longest
+ * common subsequence), plus how many typed words weren't in `expected`.
+ */
+export function compareWords(
+  expected: string,
+  typed: string,
+): { words: WordCheck[]; extra: number } {
+  const want = expected.split(/\s+/).filter(Boolean)
+  const wantNorm = want.map(normalize)
+  const got = normalize(typed).split(' ').filter(Boolean)
+  // lcs[i][j]: longest common run of wantNorm[i..] and got[j..]
+  const lcs = Array.from({ length: want.length + 1 }, () =>
+    new Array<number>(got.length + 1).fill(0),
+  )
+  for (let i = want.length - 1; i >= 0; i--)
+    for (let j = got.length - 1; j >= 0; j--)
+      lcs[i]![j] =
+        wantNorm[i] === got[j]
+          ? lcs[i + 1]![j + 1]! + 1
+          : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!)
+  const words: WordCheck[] = []
+  let i = 0
+  let j = 0
+  while (i < want.length) {
+    if (j < got.length && wantNorm[i] === got[j]) {
+      words.push({ word: want[i]!, ok: true })
+      i++
+      j++
+    } else if (j < got.length && lcs[i]![j + 1]! >= lcs[i + 1]![j]!) {
+      j++
+    } else {
+      // An empty normalised word (e.g. a lone dash) needs no typing
+      words.push({ word: want[i]!, ok: !wantNorm[i] })
+      i++
+    }
+  }
+  return { words, extra: got.length - lcs[0]![0]! }
+}

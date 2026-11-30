@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SpeakButton from './SpeakButton.vue'
+import { speechSupported } from '@/composables/useSpeech'
 import { computed, ref } from 'vue'
 import {
   ArrowRightOutlined,
@@ -8,6 +10,7 @@ import {
   FormOutlined,
   QuestionCircleOutlined,
   RetweetOutlined,
+  SoundOutlined,
 } from '@ant-design/icons-vue'
 import type { Component } from 'vue'
 import { getVocabExercises } from '@/data/vocabulary'
@@ -24,10 +27,15 @@ const allModes: { tab: PracticeTab; label: string; icon: Component }[] = [
   { tab: 'flashcards', label: 'Flashcards', icon: RetweetOutlined },
   { tab: 'quiz', label: 'Quiz', icon: QuestionCircleOutlined },
   { tab: 'blanks', label: 'Gap filling', icon: FormOutlined },
+  { tab: 'dictation', label: 'Dictation', icon: SoundOutlined },
 ]
-// Gap filling only for days that have sentences to fill in
+// Gap filling / dictation only for days that have sentences for them (dictation needs speech)
 const modes = computed(() =>
-  allModes.filter((mode) => mode.tab !== 'blanks' || exercises.value.blanks.length),
+  allModes.filter(
+    (mode) =>
+      (mode.tab !== 'blanks' || exercises.value.blanks.length) &&
+      (mode.tab !== 'dictation' || (speechSupported && exercises.value.dictation.length)),
+  ),
 )
 
 /** `word` split around its `focus` part (first match, case-insensitive). */
@@ -106,17 +114,21 @@ function reveal(word: string) {
         :key="w.word"
         class="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
       >
-        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span class="text-lg font-semibold break-words text-slate-900">
-            <template v-for="(part, i) in wordParts(w)" :key="i">
-              <span v-if="part.focus" class="text-orange-600 uppercase">{{ part.text }}</span>
-              <template v-else>{{ part.text }}</template>
-            </template>
-          </span>
-          <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{{
-            w.pos
-          }}</span>
-          <span v-if="w.ipa" class="text-sm text-slate-500">/{{ w.ipa }}/</span>
+        <div class="flex items-start gap-1">
+          <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1 pt-2">
+            <span class="text-lg font-semibold break-words text-slate-900">
+              <template v-for="(part, i) in wordParts(w)" :key="i">
+                <span v-if="part.focus" class="text-orange-600 uppercase">{{ part.text }}</span>
+                <template v-else>{{ part.text }}</template>
+              </template>
+            </span>
+            <span
+              class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600"
+              >{{ w.pos }}</span
+            >
+            <span v-if="w.ipa" class="text-sm text-slate-500">/{{ w.ipa }}/</span>
+          </div>
+          <SpeakButton :text="w.word.replace(/\b(sb|sth)\b/g, '')" :label="`Say ${w.word}`" />
         </div>
 
         <button
@@ -145,12 +157,14 @@ function reveal(word: string) {
             <li class="font-medium text-orange-600">{{ w.word }}</li>
           </ol>
 
-          <p
-            v-if="w.example"
-            class="border-l-2 border-orange-200 pl-3 text-sm text-slate-600 italic"
-          >
-            {{ w.example }}
-          </p>
+          <div v-if="w.example" class="flex items-center gap-1">
+            <p
+              class="min-w-0 flex-1 border-l-2 border-orange-200 pl-3 text-sm text-slate-600 italic"
+            >
+              {{ w.example }}
+            </p>
+            <SpeakButton :text="w.example" label="Listen to the example" />
+          </div>
           <p v-if="w.note" class="text-sm text-slate-500">{{ w.note }}</p>
         </template>
       </li>

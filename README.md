@@ -70,6 +70,8 @@ Every lesson has four exercise types (`src/components/practice/`), opened from t
 - **Quiz** — a question with 4 answers
 - **Fill in the blanks** — type the missing words of the corrected sentence
 - **Rewrite** — rewrite the whole sentence correctly
+- **Dictation** (Listen) — the browser reads a corrected sentence or a word's example aloud;
+  type it and missed words are marked red
 
 Exercises are generated from each lesson (`src/data/exercises.ts`): flashcards from the rules'
 wrong → right examples, blanks from the `fixes` of each corrected sentence, and "Which sentence
@@ -79,6 +81,10 @@ hand-written ones with the optional `exercises` field on a lesson (types in
 
 Results are kept in `localStorage` (`src/composables/useProgress.ts`) and feed the review summary
 and the 30-day grid.
+
+**Listen** buttons read words, examples and corrected sentences aloud with the browser's own
+speech (`src/composables/useSpeech.ts`, `SpeakButton.vue`), preferring a British voice. No server
+is involved; where the browser has no speech, the buttons and Dictation are hidden.
 
 **Review today** on the plan page is a spaced-repetition queue over every practised exercise,
 lessons and vocabulary alike (`src/utils/srs.ts`): a wrong answer brings an item back the next

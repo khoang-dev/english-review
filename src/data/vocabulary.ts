@@ -1,6 +1,12 @@
 import { shallowReactive } from 'vue'
 import type { VocabDay } from '@/types/vocabulary'
-import type { BlankExercise, ExerciseSet, Flashcard, QuizQuestion } from '@/types/exercise'
+import type {
+  BlankExercise,
+  DictationExercise,
+  ExerciseSet,
+  Flashcard,
+  QuizQuestion,
+} from '@/types/exercise'
 import { parseBlanks } from '@/data/exercises'
 import { shuffle } from '@/utils/text'
 
@@ -2209,5 +2215,18 @@ export function getVocabExercises(day: VocabDay): ExerciseSet {
     hint: blank.hint,
     hintLabel: 'Meaning',
   }))
-  return { flashcards, quiz, blanks, rewrite: [] }
+  const dictation = day.words.flatMap((w): DictationExercise[] =>
+    w.example
+      ? [
+          {
+            id: `${lessonId}:dictation:${w.word}`,
+            kind: 'dictation',
+            lessonId,
+            text: w.example,
+            note: `${w.word}: ${w.meaning}`,
+          },
+        ]
+      : [],
+  )
+  return { flashcards, quiz, blanks, rewrite: [], dictation }
 }

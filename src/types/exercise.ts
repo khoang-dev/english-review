@@ -41,7 +41,7 @@ export interface LessonExercises {
 
 /* ---- Ready-to-practise shapes (built by src/data/exercises.ts) ---- */
 
-export type ExerciseKind = 'flashcard' | 'quiz' | 'blank' | 'rewrite'
+export type ExerciseKind = 'flashcard' | 'quiz' | 'blank' | 'rewrite' | 'dictation'
 
 interface ExerciseBase {
   /** Stable id used to store practice progress. */
@@ -83,13 +83,23 @@ export interface RewriteExercise extends ExerciseBase {
   sentence: Sentence
 }
 
-export type Exercise = Flashcard | QuizQuestion | BlankExercise | RewriteExercise
+/** Listen to a sentence (browser speech) and type it. */
+export interface DictationExercise extends ExerciseBase {
+  kind: 'dictation'
+  text: string
+  /** Shown after checking, e.g. the Vietnamese meaning or the sentence's label. */
+  note?: string
+}
+
+export type Exercise =
+  Flashcard | QuizQuestion | BlankExercise | RewriteExercise | DictationExercise
 
 export interface ExerciseSet {
   flashcards: Flashcard[]
   quiz: QuizQuestion[]
   blanks: BlankExercise[]
   rewrite: RewriteExercise[]
+  dictation: DictationExercise[]
 }
 
 export type PracticeTab = keyof ExerciseSet

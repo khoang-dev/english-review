@@ -2,6 +2,7 @@ import type { CategoryKey, Lesson, Sentence } from '@/types/lesson'
 import type {
   BlankExercise,
   BlankPart,
+  DictationExercise,
   ExerciseSet,
   Flashcard,
   QuizQuestion,
@@ -150,12 +151,25 @@ function buildRewrite(lesson: Lesson): RewriteExercise[] {
   }))
 }
 
+/** Listen and type each corrected sentence. */
+function buildDictation(lesson: Lesson): DictationExercise[] {
+  return lesson.sentences.map((sentence) => ({
+    id: `${lesson.id}:dictation:${sentence.label}`,
+    kind: 'dictation',
+    lessonId: lesson.id,
+    category: sentenceCategory(sentence),
+    text: sentence.corrected,
+    note: `${lesson.title} · ${sentence.label}`,
+  }))
+}
+
 export function getExercises(lesson: Lesson): ExerciseSet {
   return {
     flashcards: buildFlashcards(lesson),
     quiz: buildQuiz(lesson),
     blanks: buildBlanks(lesson),
     rewrite: buildRewrite(lesson),
+    dictation: buildDictation(lesson),
   }
 }
 
@@ -166,6 +180,7 @@ export function mergeExercises(sets: ExerciseSet[]): ExerciseSet {
     quiz: sets.flatMap((set) => set.quiz),
     blanks: sets.flatMap((set) => set.blanks),
     rewrite: sets.flatMap((set) => set.rewrite),
+    dictation: sets.flatMap((set) => set.dictation),
   }
 }
 
@@ -179,9 +194,16 @@ export function filterExercises(
     quiz: set.quiz.filter(keep),
     blanks: set.blanks.filter(keep),
     rewrite: set.rewrite.filter(keep),
+    dictation: set.dictation.filter(keep),
   }
 }
 
 export function exerciseCount(set: ExerciseSet): number {
-  return set.flashcards.length + set.quiz.length + set.blanks.length + set.rewrite.length
+  return (
+    set.flashcards.length +
+    set.quiz.length +
+    set.blanks.length +
+    set.rewrite.length +
+    set.dictation.length
+  )
 }

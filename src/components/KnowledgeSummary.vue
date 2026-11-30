@@ -37,7 +37,11 @@ const allItems = computed(() => [
   ...exercises.value.rewrite,
 ])
 
-const toReview = computed(() => filterExercises(exercises.value, (e) => needsReview(e.id)))
+// Dictation is listening practice, not a mistake to fix: it stays out of the mastery count
+const toReview = computed(() => ({
+  ...filterExercises(exercises.value, (e) => needsReview(e.id)),
+  dictation: [],
+}))
 const toReviewCount = computed(() => exerciseCount(toReview.value))
 const mastery = computed(() => {
   const total = allItems.value.length

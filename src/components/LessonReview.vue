@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { speechSupported } from '@/composables/useSpeech'
 import { computed, ref } from 'vue'
 import {
   CheckOutlined,
@@ -7,6 +8,7 @@ import {
   FormOutlined,
   QuestionCircleOutlined,
   RetweetOutlined,
+  SoundOutlined,
 } from '@ant-design/icons-vue'
 import type { Component } from 'vue'
 import { lessonMistakes } from '@/data/lessons'
@@ -32,6 +34,10 @@ const modes: { tab: PracticeTab; label: string; icon: Component }[] = [
   { tab: 'quiz', label: 'Quiz', icon: QuestionCircleOutlined },
   { tab: 'blanks', label: 'Fill blanks', icon: FormOutlined },
   { tab: 'rewrite', label: 'Rewrite', icon: EditOutlined },
+  // Listen-and-type needs the browser's speech
+  ...(speechSupported
+    ? [{ tab: 'dictation' as const, label: 'Dictation', icon: SoundOutlined }]
+    : []),
 ]
 
 const mistakeCount = computed(() => lessonMistakes(props.lesson).length)
@@ -102,7 +108,7 @@ const stats = computed<{ label: string; value: number; suffix?: string }[]>(() =
             :key="mode.tab"
             type="button"
             :disabled="!exercises[mode.tab].length"
-            class="flex min-h-12 items-center gap-2 rounded-2xl bg-white px-3 text-left text-sm font-semibold text-indigo-700 shadow-sm transition-colors hover:bg-indigo-50 active:bg-indigo-100 disabled:opacity-50"
+            class="flex min-h-12 items-center gap-2 rounded-2xl bg-white px-3 text-left text-sm font-semibold text-indigo-700 odd:last:col-span-2 shadow-sm transition-colors hover:bg-indigo-50 active:bg-indigo-100 disabled:opacity-50"
             @click="emit('practice', exercises, mode.tab)"
           >
             <component :is="mode.icon" class="text-base" />

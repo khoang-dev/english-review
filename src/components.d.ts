@@ -28,6 +28,7 @@ declare module 'vue' {
     DateStrip: typeof import('./components/DateStrip.vue')['default']
     DayCarousel: typeof import('./components/DayCarousel.vue')['default']
     DayEmpty: typeof import('./components/DayEmpty.vue')['default']
+    DictationExercise: typeof import('./components/practice/DictationExercise.vue')['default']
     DueReview: typeof import('./components/DueReview.vue')['default']
     FillBlanks: typeof import('./components/practice/FillBlanks.vue')['default']
     FlashcardDeck: typeof import('./components/practice/FlashcardDeck.vue')['default']
@@ -46,6 +47,7 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SentenceCard: typeof import('./components/SentenceCard.vue')['default']
+    SpeakButton: typeof import('./components/SpeakButton.vue')['default']
     SyncButton: typeof import('./components/SyncButton.vue')['default']
     VocabularyReview: typeof import('./components/VocabularyReview.vue')['default']
   }

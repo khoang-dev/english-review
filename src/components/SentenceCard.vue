@@ -4,6 +4,7 @@ import { DownOutlined } from '@ant-design/icons-vue'
 import CategoryPill from './CategoryPill.vue'
 import HighlightText from './HighlightText.vue'
 import IssueList from './IssueList.vue'
+import SpeakButton from './SpeakButton.vue'
 import type { CategoryKey, Sentence } from '@/types/lesson'
 
 const props = defineProps<{ sentence: Sentence }>()
@@ -42,10 +43,17 @@ const sentenceCategories = computed(() => [
 
     <div v-if="open" class="flex flex-col gap-4">
       <div class="rounded-xl bg-emerald-50 p-3 ring-1 ring-emerald-100">
-        <p class="mb-1 text-xs font-semibold tracking-wide text-emerald-700 uppercase">Corrected</p>
-        <p class="text-[15px] leading-relaxed text-slate-800">
-          <HighlightText :text="sentence.corrected" :phrases="sentence.fixes" variant="right" />
-        </p>
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="mb-1 text-xs font-semibold tracking-wide text-emerald-700 uppercase">
+              Corrected
+            </p>
+            <p class="text-[15px] leading-relaxed text-slate-800">
+              <HighlightText :text="sentence.corrected" :phrases="sentence.fixes" variant="right" />
+            </p>
+          </div>
+          <SpeakButton :text="sentence.corrected" label="Listen to the corrected sentence" />
+        </div>
         <p v-if="sentence.alternative" class="mt-2 text-sm text-slate-600">
           <span class="font-medium">More natural:</span> <em>{{ sentence.alternative }}</em>
         </p>

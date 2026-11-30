@@ -40,6 +40,7 @@ const parts = computed(() =>
     { n: dueToday.value.quiz.length, one: 'quiz', many: 'quiz' },
     { n: dueToday.value.blanks.length, one: 'blank', many: 'blanks' },
     { n: dueToday.value.rewrite.length, one: 'rewrite', many: 'rewrites' },
+    { n: dueToday.value.dictation.length, one: 'dictation', many: 'dictations' },
   ]
     .filter((part) => part.n)
     .map((part) => `${part.n} ${part.n === 1 ? part.one : part.many}`)
