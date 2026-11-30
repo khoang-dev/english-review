@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CloudOutlined, CloudSyncOutlined } from '@ant-design/icons-vue'
+import { message } from 'ant-design-vue'
+import { CloudOutlined, CloudSyncOutlined, DownloadOutlined } from '@ant-design/icons-vue'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { useSync } from '@/composables/useSync'
 import type { SyncStatus } from '@/composables/useSync'
+import { api, AuthError } from '@/utils/api'
+import { todayKey } from '@/utils/date'
 
 const { syncKey, status, lastSyncedAt, syncNow, setSyncKey } = useSync()
 const isDesktop = useMediaQuery('(min-width: 768px)')
@@ -39,6 +42,29 @@ function openDrawer() {
 
 function save() {
   setSyncKey(keyInput.value)
+}
+
+const exporting = ref(false)
+
+/** Save everything the server keeps (api/export.ts) as a JSON file. */
+async function downloadBackup() {
+  exporting.value = true
+  try {
+    const backup = await api<unknown>('export', 'GET')
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `english-review-backup-${todayKey()}.json`
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch (error) {
+    message.error(
+      error instanceof AuthError ? 'Wrong sync key' : 'Could not download the backup — try again',
+    )
+  } finally {
+    exporting.value = false
+  }
 }
 
 function disconnect() {
@@ -103,6 +129,17 @@ function disconnect() {
           </a-button>
           <a-button size="large" danger @click="disconnect">Turn off</a-button>
         </div>
+      </div>
+
+      <div v-if="syncKey" class="flex flex-col gap-2 border-t border-slate-100 pt-4">
+        <p class="text-sm text-slate-600">
+          Course progress and the lessons and words added in the app are kept only on the server.
+          Download a copy now and then.
+        </p>
+        <a-button size="large" :loading="exporting" @click="downloadBackup">
+          <template #icon><DownloadOutlined /></template>
+          Download backup
+        </a-button>
       </div>
     </div>
   </a-drawer>

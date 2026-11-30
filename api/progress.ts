@@ -2,6 +2,7 @@ import { mergeProgress } from '../src/utils/progressMerge.js'
 import type { ProgressState } from '../src/types/progress.js'
 import { checkAuth, corsHeaders, isRecord, json, readJson } from './_lib/http.js'
 import { ConflictError, getJson, updateJson } from './_lib/redis.js'
+import { KEYS } from './_lib/keys.js'
 
 /**
  * Vercel function: stores the practice progress (`ProgressState` in src/types/progress.ts) as
@@ -16,7 +17,7 @@ import { ConflictError, getJson, updateJson } from './_lib/redis.js'
  * Redis env vars (see api/_lib/redis.ts).
  */
 
-const STORAGE_KEY = 'english-review:progress:v1'
+const STORAGE_KEY = KEYS.progress
 const MAX_BYTES = 2_000_000
 const CORS = corsHeaders('GET, PUT')
 

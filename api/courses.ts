@@ -4,6 +4,7 @@ import { applyPartChange, isCourseState, isPartChange } from '../src/utils/cours
 import type { CourseState } from '../src/types/course.js'
 import { checkAuth, corsHeaders, json, readJson } from './_lib/http.js'
 import { ConflictError, getJson, updateJson } from './_lib/redis.js'
+import { KEYS } from './_lib/keys.js'
 
 /**
  * Vercel function: course progress (which ROOT / TRUNK / BULK parts are completed) and the
@@ -17,7 +18,7 @@ import { ConflictError, getJson, updateJson } from './_lib/redis.js'
  * Same auth (`SYNC_TOKEN`) and Redis env vars as api/progress.ts.
  */
 
-const STORAGE_KEY = 'english-review:courses:v1'
+const STORAGE_KEY = KEYS.courses
 const CORS = corsHeaders('GET, PATCH')
 
 const SEED: CourseState = { courses: seedCourses.courses, snapshots: seedLog.snapshots }

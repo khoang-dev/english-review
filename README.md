@@ -93,7 +93,10 @@ device.
   structured JSON output); nothing is stored. `api/content.ts` saves the lessons and words you
   keep (see **Adding with Claude**).
 
-Shared helpers (auth, Redis, compare-and-set) live in `api/_lib/`; logic used by both the app and
+- `api/export.ts` — everything above as one JSON file. **Download backup** in the sync drawer
+  saves it; do it now and then, since course progress and added content live only in Redis.
+
+Shared helpers (auth, Redis, compare-and-set) live in `api/_lib/` (Redis keys in `api/_lib/keys.ts`); logic used by both the app and
 the functions lives in `src/utils/` and is imported from `api/` with relative `.js` paths.
 
 Set up once on Vercel:

@@ -11,6 +11,7 @@ import {
 import type { SavedContent } from '../src/utils/content.js'
 import { checkAuth, corsHeaders, isRecord, json, readJson } from './_lib/http.js'
 import { ConflictError, getJson, updateJson } from './_lib/redis.js'
+import { KEYS } from './_lib/keys.js'
 
 /**
  * Vercel function: lessons and vocabulary added in the app (usually drafted by
@@ -24,7 +25,7 @@ import { ConflictError, getJson, updateJson } from './_lib/redis.js'
  * Same auth (`SYNC_TOKEN`) and Redis env vars as api/progress.ts.
  */
 
-const STORAGE_KEY = 'english-review:content:v1'
+const STORAGE_KEY = KEYS.content
 const CORS = corsHeaders('GET, POST, DELETE')
 const MAX_BYTES = 500_000
 
