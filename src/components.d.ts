@@ -43,6 +43,8 @@ declare module 'vue' {
     PracticeResult: typeof import('./components/practice/PracticeResult.vue')['default']
     ProgressHeader: typeof import('./components/practice/ProgressHeader.vue')['default']
     QuizExercise: typeof import('./components/practice/QuizExercise.vue')['default']
+    ReviewDayFooter: typeof import('./components/ReviewDayFooter.vue')['default']
+    ReviewDaysCard: typeof import('./components/ReviewDaysCard.vue')['default']
     RewriteExercise: typeof import('./components/practice/RewriteExercise.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']

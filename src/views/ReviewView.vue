@@ -8,6 +8,8 @@ import { addDays, diffDays, formatShortDate, todayKey } from '@/utils/date'
 import DateStrip from '@/components/DateStrip.vue'
 import DayCarousel from '@/components/DayCarousel.vue'
 import DayEmpty from '@/components/DayEmpty.vue'
+import ReviewDayFooter from '@/components/ReviewDayFooter.vue'
+import { useReviewDays } from '@/composables/useReviewDays'
 import LessonReview from '@/components/LessonReview.vue'
 import VocabularyReview from '@/components/VocabularyReview.vue'
 import PracticeDrawer from '@/components/practice/PracticeDrawer.vue'
@@ -20,6 +22,10 @@ const route = useRoute()
 const router = useRouter()
 
 const today = todayKey()
+const { byDate: reviewInfo } = useReviewDays()
+const reviewStatuses = computed(
+  () => new Map([...reviewInfo.value].map(([date, info]) => [date, info.status])),
+)
 const reviewDays = computed(
   () => new Set([...lessons.map((lesson) => lesson.date), ...vocabulary.map((day) => day.date)]),
 )
@@ -107,6 +113,7 @@ function practice(date: string, set: ExerciseSet, tab?: PracticeTab, kind = 'Pra
         :model-value="activeDay"
         :days="days"
         :review-days="reviewDays"
+        :statuses="reviewStatuses"
         @update:model-value="changeDay"
       />
     </div>
@@ -126,6 +133,7 @@ function practice(date: string, set: ExerciseSet, tab?: PracticeTab, kind = 'Pra
               :day="getVocabularyByDate(day)!"
               @practice="(set, tab) => practice(day, set, tab, 'Vocabulary')"
             />
+            <ReviewDayFooter v-if="reviewInfo.get(day)" :info="reviewInfo.get(day)!" />
             <DayEmpty
               v-if="!reviewDays.has(day)"
               :day="day"

@@ -35,6 +35,7 @@ async function runSync() {
     const local: ProgressState = {
       items: { ...state.items },
       practiceDays: [...state.practiceDays],
+      ...(state.reviewed ? { reviewed: { ...state.reviewed } } : {}),
     }
     let merged = remote ? mergeProgress(local, remote) : local
     // The server merges again with whatever was saved meanwhile and returns the result
@@ -44,11 +45,13 @@ async function runSync() {
     const current: ProgressState = {
       items: { ...state.items },
       practiceDays: [...state.practiceDays],
+      ...(state.reviewed ? { reviewed: { ...state.reviewed } } : {}),
     }
     const result = mergeProgress(current, merged)
     if (!sameProgress(result, current)) {
       state.items = result.items
       state.practiceDays = result.practiceDays
+      state.reviewed = result.reviewed
     }
     await Promise.all([refreshCourses(), refreshContent()])
     status.value = 'synced'

@@ -24,6 +24,20 @@ const CORS = corsHeaders('GET, PUT')
 function isProgress(value: unknown): value is ProgressState {
   if (!isRecord(value) || !isRecord(value.items) || !Array.isArray(value.practiceDays)) return false
   if (!value.practiceDays.every((day) => typeof day === 'string')) return false
+  if (
+    value.reviewed !== undefined &&
+    !(
+      isRecord(value.reviewed) &&
+      Object.values(value.reviewed).every(
+        (mark) =>
+          isRecord(mark) &&
+          typeof mark.done === 'boolean' &&
+          typeof mark.on === 'string' &&
+          typeof mark.updatedAt === 'number',
+      )
+    )
+  )
+    return false
   return Object.values(value.items).every(
     (item) =>
       isRecord(item) &&

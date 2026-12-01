@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue'
-import { LeftOutlined, RightOutlined } from '@ant-design/icons-vue'
+import { CheckOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons-vue'
+import type { ReviewStatus } from '@/composables/useReviewDays'
 import { dayOfMonth, monthYear, todayKey, weekdayShort } from '@/utils/date'
 
 const props = defineProps<{
@@ -8,6 +9,8 @@ const props = defineProps<{
   days: string[]
   /** Day keys that have a review. */
   reviewDays: Set<string>
+  /** How far each review day is studied: done shows a tick, started an amber dot. */
+  statuses?: Map<string, ReviewStatus>
 }>()
 
 const active = defineModel<string>({ required: true })
@@ -97,14 +100,22 @@ onMounted(() => centerActiveChip('instant'))
           {{ day === today ? 'Today' : weekdayShort(day) }}
         </span>
         <span class="text-lg leading-none font-semibold">{{ dayOfMonth(day) }}</span>
+        <CheckOutlined
+          v-if="statuses?.get(day) === 'done'"
+          :class="['text-[10px] leading-none', day === active ? 'text-white' : 'text-emerald-600']"
+          aria-label="reviewed"
+        />
         <span
+          v-else
           :class="[
             'size-1.5 rounded-full',
-            reviewDays.has(day)
-              ? day === active
+            !reviewDays.has(day)
+              ? 'bg-transparent'
+              : day === active
                 ? 'bg-white'
-                : 'bg-indigo-500'
-              : 'bg-transparent',
+                : statuses?.get(day) === 'started'
+                  ? 'bg-amber-500'
+                  : 'bg-indigo-500',
           ]"
         />
       </button>

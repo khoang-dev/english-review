@@ -1,4 +1,4 @@
-import type { ItemStat, ProgressState } from '../types/progress.js'
+import type { ItemStat, ProgressState, ReviewMark } from '../types/progress.js'
 
 /** `a` is the newer copy of the same item: latest change wins, then latest day, then most attempts. */
 function isNewer(a: ItemStat, b: ItemStat): boolean {
@@ -17,7 +17,12 @@ export function mergeProgress(a: ProgressState, b: ProgressState): ProgressState
     if (!ours || isNewer(theirs, ours)) items[id] = theirs
   }
   const practiceDays = [...new Set([...a.practiceDays, ...b.practiceDays])].sort()
-  return { items, practiceDays }
+  const reviewed: Record<string, ReviewMark> = { ...a.reviewed }
+  for (const [day, theirs] of Object.entries(b.reviewed ?? {})) {
+    const ours = reviewed[day]
+    if (!ours || theirs.updatedAt > ours.updatedAt) reviewed[day] = theirs
+  }
+  return { items, practiceDays, ...(Object.keys(reviewed).length ? { reviewed } : {}) }
 }
 
 /** Same content, ignoring key order. */
@@ -31,6 +36,12 @@ export function sameProgress(a: ProgressState, b: ProgressState): boolean {
           return [id, s.right, s.wrong, s.last, s.known, s.updatedAt ?? 0]
         }),
       [...state.practiceDays].sort(),
+      Object.keys(state.reviewed ?? {})
+        .sort()
+        .map((day) => {
+          const mark = state.reviewed![day]!
+          return [day, mark.done, mark.on, mark.updatedAt]
+        }),
     ])
   return canonical(a) === canonical(b)
 }

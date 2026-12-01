@@ -81,13 +81,42 @@ function isDueToday(id: string): boolean {
   return isDue(state.items[id], todayKey())
 }
 
+/** Mark a daily-review day as studied, or undo it. */
+function setReviewed(day: string, done: boolean) {
+  state.reviewed = {
+    ...state.reviewed,
+    [day]: { done, on: todayKey(), updatedAt: Date.now() },
+  }
+}
+
 function reset() {
   state.items = {}
   state.practiceDays = []
+  state.reviewed = {}
 }
 
 const practiceDays = computed(() => new Set(state.practiceDays))
+/** Daily-review days marked as studied, with the day they were marked on. */
+const reviewedDays = computed(
+  () =>
+    new Map(
+      Object.entries(state.reviewed ?? {})
+        .filter(([, mark]) => mark.done)
+        .map(([day, mark]) => [day, mark.on]),
+    ),
+)
 
 export function useProgress() {
-  return { state, practiceDays, record, setKnown, stat, needsReview, isDueToday, reset }
+  return {
+    state,
+    practiceDays,
+    reviewedDays,
+    record,
+    setKnown,
+    setReviewed,
+    stat,
+    needsReview,
+    isDueToday,
+    reset,
+  }
 }

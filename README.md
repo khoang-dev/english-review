@@ -159,6 +159,13 @@ redirect to them.
 back through previous days; `/?tab=review&date=YYYY-MM-DD` links to a specific day. `/?tab=mistakes` groups every
 mistake by type across all days.
 
+Each review day ends with **Finished this day?**: how many of its exercises you have practised,
+and **Mark this day as reviewed** (undo is there too). The date strip shows reviewed days with
+a tick and started ones with an amber dot, and the **Daily review** card on the plan page counts
+reviewed days, lists the ones not reviewed yet and continues with the oldest
+(`src/composables/useReviewDays.ts`). Marks are saved in the progress (`reviewed`), so they sync;
+the newer mark of a day wins.
+
 Writing corrections live in `src/data/lessons.ts` (typed by `Lesson` in `src/types/lesson.ts`). Add an object to `lessons` with the `date` it
 belongs to and it appears on that day.
 

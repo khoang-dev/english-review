@@ -14,8 +14,20 @@ export interface ItemStat {
   updatedAt?: number
 }
 
+/** Whether a daily-review day (the day a lesson / words belong to) has been studied. */
+export interface ReviewMark {
+  /** false after "undo", kept so the undo also syncs. */
+  done: boolean
+  /** Day key it was marked on. */
+  on: string
+  /** Time of the change (ms since epoch); the newer mark wins when syncing. */
+  updatedAt: number
+}
+
 export interface ProgressState {
   items: Record<string, ItemStat>
   /** Day keys on which something was practised. */
   practiceDays: string[]
+  /** Daily-review days marked as studied, by the review day's key. */
+  reviewed?: Record<string, ReviewMark>
 }
