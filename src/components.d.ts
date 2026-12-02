@@ -29,7 +29,6 @@ declare module 'vue' {
     DayCarousel: typeof import('./components/DayCarousel.vue')['default']
     DayEmpty: typeof import('./components/DayEmpty.vue')['default']
     DictationExercise: typeof import('./components/practice/DictationExercise.vue')['default']
-    DueReview: typeof import('./components/DueReview.vue')['default']
     FillBlanks: typeof import('./components/practice/FillBlanks.vue')['default']
     FlashcardDeck: typeof import('./components/practice/FlashcardDeck.vue')['default']
     HighlightText: typeof import('./components/HighlightText.vue')['default']
@@ -44,13 +43,14 @@ declare module 'vue' {
     ProgressHeader: typeof import('./components/practice/ProgressHeader.vue')['default']
     QuizExercise: typeof import('./components/practice/QuizExercise.vue')['default']
     ReviewDayFooter: typeof import('./components/ReviewDayFooter.vue')['default']
-    ReviewDaysCard: typeof import('./components/ReviewDaysCard.vue')['default']
+    ReviewDayStatus: typeof import('./components/ReviewDayStatus.vue')['default']
     RewriteExercise: typeof import('./components/practice/RewriteExercise.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SentenceCard: typeof import('./components/SentenceCard.vue')['default']
     SpeakButton: typeof import('./components/SpeakButton.vue')['default']
     SyncButton: typeof import('./components/SyncButton.vue')['default']
+    TodayCard: typeof import('./components/TodayCard.vue')['default']
     VocabularyReview: typeof import('./components/VocabularyReview.vue')['default']
   }
 }

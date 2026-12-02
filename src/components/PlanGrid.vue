@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { CheckOutlined } from '@ant-design/icons-vue'
+import { computed, ref } from 'vue'
+import { CheckOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons-vue'
 import { dayOfMonth, formatLongDate, todayKey, weekdayIndex } from '@/utils/date'
 import { PLAN_MONTHS } from '@/utils/plan'
 import { reviewRoute } from '@/router/tabs'
@@ -9,6 +9,8 @@ import { reviewRoute } from '@/router/tabs'
 const props = defineProps<{
   lessonDays: Set<string>
   practiceDays: Set<string>
+  /** Daily-review days marked as reviewed (tick in the corner). */
+  reviewedDays: Set<string>
 }>()
 
 type CellState = 'practised' | 'lesson' | 'missed' | 'future'
@@ -53,6 +55,12 @@ const months = computed(() =>
   })),
 )
 
+// One month at a time, starting on the month of today (or the plan's last month after it)
+const monthIndex = ref(
+  Math.max(0, PLAN_MONTHS.filter((month) => month.days[0]! <= today).length - 1),
+)
+const month = computed(() => months.value[monthIndex.value]!)
+
 const legend: { state: CellState; label: string }[] = [
   { state: 'practised', label: 'Practised' },
   { state: 'lesson', label: 'New writing' },
@@ -63,8 +71,30 @@ const legend: { state: CellState; label: string }[] = [
 
 <template>
   <div class="flex flex-col gap-5">
-    <section v-for="month in months" :key="month.label" class="flex flex-col gap-2">
-      <h3 class="text-sm font-semibold text-slate-700">{{ month.label }}</h3>
+    <section class="flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-sm font-semibold text-slate-700">{{ month.label }}</h3>
+        <div class="flex items-center">
+          <button
+            type="button"
+            class="grid size-11 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent"
+            :disabled="monthIndex === 0"
+            aria-label="Previous month"
+            @click="monthIndex--"
+          >
+            <LeftOutlined />
+          </button>
+          <button
+            type="button"
+            class="grid size-11 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent"
+            :disabled="monthIndex === months.length - 1"
+            aria-label="Next month"
+            @click="monthIndex++"
+          >
+            <RightOutlined />
+          </button>
+        </div>
+      </div>
       <div
         class="grid grid-cols-7 gap-1 text-center text-[10px] font-medium text-slate-400 sm:gap-2"
       >
@@ -98,8 +128,9 @@ const legend: { state: CellState; label: string }[] = [
             </span>
             <span class="text-sm leading-tight font-semibold">{{ cell.number }}</span>
             <CheckOutlined
-              v-if="cell.state === 'practised' && lessonDays.has(cell.day)"
+              v-if="reviewedDays.has(cell.day)"
               class="absolute top-1 right-1 text-[9px]"
+              aria-label="reviewed"
             />
           </RouterLink>
         </li>
@@ -110,6 +141,9 @@ const legend: { state: CellState; label: string }[] = [
       <li v-for="item in legend" :key="item.state" class="flex items-center gap-1.5">
         <span :class="['size-3 rounded', cellClass[item.state]]" />
         {{ item.label }}
+      </li>
+      <li class="flex items-center gap-1.5">
+        <CheckOutlined class="text-[10px] text-slate-600" /> Day reviewed
       </li>
     </ul>
   </div>

@@ -67,7 +67,7 @@ function reveal(word: string) {
 <template>
   <section class="flex flex-col gap-3">
     <div
-      class="flex flex-col gap-4 rounded-3xl bg-linear-to-br from-amber-500 to-orange-500 p-5 text-white shadow-lg shadow-orange-500/20 sm:p-6"
+      class="flex flex-col gap-3 rounded-3xl bg-linear-to-br from-amber-500 to-orange-500 p-4 text-white shadow-lg shadow-orange-500/20 sm:p-5"
     >
       <div class="flex items-start gap-3">
         <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/20 text-xl">
@@ -80,18 +80,20 @@ function reveal(word: string) {
           </h3>
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-2">
+      <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
         <button
           v-for="mode in modes"
           :key="mode.tab"
           type="button"
           :disabled="!exercises[mode.tab].length"
-          class="flex min-h-12 items-center gap-2 rounded-2xl bg-white px-3 odd:last:col-span-2 text-left text-sm font-semibold text-orange-700 shadow-sm transition-colors hover:bg-orange-50 active:bg-orange-100 disabled:opacity-50"
+          class="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl bg-white px-1 text-xs font-semibold text-orange-700 shadow-sm transition-colors hover:bg-orange-50 active:bg-orange-100 disabled:opacity-50"
           @click="emit('practice', exercises, mode.tab)"
         >
-          <component :is="mode.icon" class="text-base" />
-          <span class="min-w-0 flex-1 truncate">{{ mode.label }}</span>
-          <span class="text-xs font-medium text-orange-400">{{ exercises[mode.tab].length }}</span>
+          <component :is="mode.icon" class="text-lg" />
+          <span class="max-w-full truncate">{{ mode.label }}</span>
+          <span class="text-[11px] font-medium text-orange-400">{{
+            exercises[mode.tab].length
+          }}</span>
         </button>
       </div>
     </div>

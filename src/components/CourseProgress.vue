@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { message } from 'ant-design-vue'
 import {
   CheckCircleFilled,
-  CheckOutlined,
   EditOutlined,
   ExclamationCircleFilled,
   ReadOutlined,
   RiseOutlined,
   WarningFilled,
 } from '@ant-design/icons-vue'
-import { courseProgress, nextPart, overallProgress, partsToRedo } from '@/data/courses'
-import { partKey, useCourses } from '@/composables/useCourses'
+import { courseProgress, overallProgress, partsToRedo } from '@/data/courses'
+import { useCourses } from '@/composables/useCourses'
 import { formatLongDate, formatShortDate, todayKey } from '@/utils/date'
 import { dailyChanges, fillGaps, paceSummary, withToday } from '@/utils/pace'
 import { PLAN_END } from '@/utils/plan'
@@ -23,9 +21,8 @@ import { useMediaQuery } from '@/composables/useMediaQuery'
 
 /** Completed course parts out of all parts across ROOT, TRUNK and BULK, with pace to the deadline. */
 const today = todayKey()
-const { state, saving, canEdit, setPart } = useCourses()
+const { state, canEdit } = useCourses()
 const overall = computed(() => overallProgress(state.courses))
-const next = computed(() => nextPart(state.courses))
 const rows = computed(() =>
   state.courses.map((course) => ({ name: course.name, ...courseProgress(course) })),
 )
@@ -37,19 +34,6 @@ function openPart(id: PartId) {
   detail.value = { course: id.course, week: id.week, section: id.section, part: id.part }
   detailOpen.value = true
 }
-const markingNext = computed(() => !!next.value && saving.value.has(partKey(next.value)))
-
-async function markNextDone() {
-  const part = next.value
-  if (!part) return
-  try {
-    await setPart({ ...part, completed: true })
-    message.success(`${part.label} done`)
-  } catch {
-    message.error('Could not save — check your connection and sync key')
-  }
-}
-
 const one = (n: number) => (Math.round(n * 10) / 10).toString()
 
 // The log plus today's live count; days missing from the log reuse the previous day
@@ -160,7 +144,12 @@ const paceStats = computed(() => [
           {{ overall.done }} <span class="text-slate-400">of {{ overall.total }} parts</span>
         </h2>
       </div>
+      <a-button v-if="canEdit" size="large" @click="editing = true">
+        <template #icon><EditOutlined /></template>
+        Edit parts
+      </a-button>
       <span
+        v-else
         class="grid size-12 shrink-0 place-items-center rounded-2xl bg-indigo-50 text-xl text-indigo-600"
       >
         <ReadOutlined />
@@ -224,33 +213,9 @@ const paceStats = computed(() => [
         </li>
       </ul>
 
-      <div class="flex flex-col gap-2 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
-        <p class="min-w-0 break-words">
-          <template v-if="next">
-            Next up: <span class="font-semibold text-slate-800">{{ next.label }}</span>
-          </template>
-          <template v-else>All courses completed 🎉</template>
-        </p>
-        <div v-if="canEdit" class="flex flex-wrap gap-2">
-          <a-button
-            v-if="next"
-            type="primary"
-            size="large"
-            :loading="markingNext"
-            @click="markNextDone"
-          >
-            <template #icon><CheckOutlined /></template>
-            Mark done
-          </a-button>
-          <a-button size="large" @click="editing = true">
-            <template #icon><EditOutlined /></template>
-            Edit parts
-          </a-button>
-        </div>
-        <p v-else class="text-xs text-slate-500">
-          Enter the sync key (cloud button) to tick parts here.
-        </p>
-      </div>
+      <p v-if="!canEdit" class="text-xs text-slate-500">
+        Enter the sync key (cloud button) to tick parts and add notes.
+      </p>
 
       <div v-if="toRedo.length" class="flex flex-col gap-2">
         <p class="text-xs font-semibold tracking-wider text-amber-700 uppercase">
@@ -275,9 +240,6 @@ const paceStats = computed(() => [
           </li>
         </ul>
       </div>
-
-      <CoursePartsDrawer v-model:open="editing" />
-      <PartDetailModal :id="detail" v-model:open="detailOpen" />
     </template>
 
     <div v-else class="flex flex-col gap-5">
@@ -337,5 +299,7 @@ const paceStats = computed(() => [
         </table>
       </details>
     </div>
+    <CoursePartsDrawer v-model:open="editing" />
+    <PartDetailModal :id="detail" v-model:open="detailOpen" />
   </section>
 </template>

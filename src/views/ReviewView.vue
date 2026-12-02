@@ -9,6 +9,7 @@ import DateStrip from '@/components/DateStrip.vue'
 import DayCarousel from '@/components/DayCarousel.vue'
 import DayEmpty from '@/components/DayEmpty.vue'
 import ReviewDayFooter from '@/components/ReviewDayFooter.vue'
+import ReviewDayStatus from '@/components/ReviewDayStatus.vue'
 import { useReviewDays } from '@/composables/useReviewDays'
 import LessonReview from '@/components/LessonReview.vue'
 import VocabularyReview from '@/components/VocabularyReview.vue'
@@ -107,7 +108,7 @@ function practice(date: string, set: ExerciseSet, tab?: PracticeTab, kind = 'Pra
   <div class="mx-auto flex w-full max-w-3xl flex-col gap-4">
     <div
       ref="stickyBar"
-      class="sticky top-14 z-20 -mt-4 border-b border-slate-200/70 bg-slate-50/90 pt-3 pb-2 backdrop-blur-md md:-mt-6 md:pt-4"
+      class="sticky top-14 z-20 -mt-4 border-b border-slate-200/70 bg-slate-50/90 pt-1 pb-2 backdrop-blur-md md:-mt-6 md:pt-3"
     >
       <DateStrip
         :model-value="activeDay"
@@ -115,7 +116,11 @@ function practice(date: string, set: ExerciseSet, tab?: PracticeTab, kind = 'Pra
         :review-days="reviewDays"
         :statuses="reviewStatuses"
         @update:model-value="changeDay"
-      />
+      >
+        <template #status>
+          <ReviewDayStatus v-if="reviewInfo.get(activeDay)" :info="reviewInfo.get(activeDay)!" />
+        </template>
+      </DateStrip>
     </div>
 
     <div ref="carouselTop">

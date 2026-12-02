@@ -68,65 +68,56 @@ const stats = computed<{ label: string; value: number; suffix?: string }[]>(() =
 
 <template>
   <article class="flex flex-col gap-6">
-    <!-- Hero -->
+    <!-- Hero: what the lesson is, its numbers, the overview and the ways to practise -->
     <div
-      class="flex flex-col gap-4 rounded-3xl bg-linear-to-br from-indigo-600 to-violet-600 p-5 text-white shadow-lg shadow-indigo-600/20 sm:p-6"
+      class="flex flex-col gap-3 rounded-3xl bg-linear-to-br from-indigo-600 to-violet-600 p-4 text-white shadow-lg shadow-indigo-600/20 sm:p-5"
     >
       <div>
-        <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-indigo-100">
+        <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-indigo-100">
           <span
             v-if="dayNumber"
-            class="rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold text-white"
+            class="rounded-full bg-white/15 px-2 py-0.5 font-semibold text-white"
           >
             Day {{ dayNumber }}/{{ PLAN_LENGTH }}
           </span>
           {{ relativeDayLabel(lesson.date) }} · {{ formatLongDate(lesson.date) }}
         </p>
-        <h2 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{{ lesson.title }}</h2>
+        <h2 class="mt-1 text-xl font-bold tracking-tight sm:text-2xl">{{ lesson.title }}</h2>
       </div>
 
-      <dl class="grid grid-cols-3 gap-2">
+      <dl class="flex flex-wrap gap-2 text-sm">
         <div
           v-for="stat in stats"
           :key="stat.label"
-          class="rounded-2xl bg-white/12 px-3 py-2.5 ring-1 ring-white/15"
+          class="flex items-baseline gap-1 rounded-full bg-white/12 px-3 py-1 ring-1 ring-white/15"
         >
-          <dt class="text-xs text-indigo-100">{{ stat.label }}</dt>
-          <dd class="text-xl font-bold">
+          <dd class="font-bold">
             {{ stat.value
-            }}<span v-if="stat.suffix" class="text-sm font-medium text-indigo-200">{{
-              stat.suffix
-            }}</span>
+            }}<span v-if="stat.suffix" class="font-medium text-indigo-200">{{ stat.suffix }}</span>
           </dd>
+          <dt class="text-indigo-100">{{ stat.label.toLowerCase() }}</dt>
         </div>
       </dl>
 
-      <div class="flex flex-col gap-2">
-        <p class="text-xs font-semibold tracking-wider text-indigo-100 uppercase">Practise</p>
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <button
-            v-for="mode in modes"
-            :key="mode.tab"
-            type="button"
-            :disabled="!exercises[mode.tab].length"
-            class="flex min-h-12 items-center gap-2 rounded-2xl bg-white px-3 text-left text-sm font-semibold text-indigo-700 odd:last:col-span-2 shadow-sm transition-colors hover:bg-indigo-50 active:bg-indigo-100 disabled:opacity-50"
-            @click="emit('practice', exercises, mode.tab)"
-          >
-            <component :is="mode.icon" class="text-base" />
-            <span class="min-w-0 flex-1 truncate">{{ mode.label }}</span>
-            <span class="text-xs font-medium text-indigo-400">{{
-              exercises[mode.tab].length
-            }}</span>
-          </button>
-        </div>
+      <p class="text-sm leading-relaxed text-indigo-50">{{ lesson.overview }}</p>
+
+      <div class="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        <button
+          v-for="mode in modes"
+          :key="mode.tab"
+          type="button"
+          :disabled="!exercises[mode.tab].length"
+          class="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl bg-white px-1 text-xs font-semibold text-indigo-700 shadow-sm transition-colors hover:bg-indigo-50 active:bg-indigo-100 disabled:opacity-50"
+          @click="emit('practice', exercises, mode.tab)"
+        >
+          <component :is="mode.icon" class="text-lg" />
+          <span class="max-w-full truncate">{{ mode.label }}</span>
+          <span class="text-[11px] font-medium text-indigo-400">{{
+            exercises[mode.tab].length
+          }}</span>
+        </button>
       </div>
     </div>
-
-    <p
-      class="rounded-2xl bg-white p-4 leading-relaxed text-slate-700 shadow-sm ring-1 ring-slate-200"
-    >
-      {{ lesson.overview }}
-    </p>
 
     <!-- Rules -->
     <section class="flex flex-col gap-3">
@@ -165,6 +156,7 @@ const stats = computed<{ label: string; value: number; suffix?: string }[]>(() =
       :lessons="[lesson]"
       title="Review checklist"
       compact
+      bars-only
       @practice="emit('practice', $event)"
     />
 

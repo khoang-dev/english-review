@@ -14,8 +14,14 @@ import type { ExerciseSet } from '@/types/exercise'
  * results), the rules behind the weakest types and the phrases not mastered yet.
  */
 const props = withDefaults(
-  defineProps<{ lessons: Lesson[]; title?: string; compact?: boolean }>(),
-  { title: 'What to review', compact: false },
+  defineProps<{
+    lessons: Lesson[]
+    title?: string
+    compact?: boolean
+    /** Hide key rules and phrases (when the page already shows them, e.g. inside a lesson). */
+    barsOnly?: boolean
+  }>(),
+  { title: 'What to review', compact: false, barsOnly: false },
 )
 
 defineEmits<{ practice: [set: ExerciseSet] }>()
@@ -157,7 +163,7 @@ const phrases = computed(() => toReview.value.flashcards.slice(0, props.compact 
     </ul>
 
     <!-- Rules to re-read -->
-    <div v-if="rules.length" class="flex flex-col gap-2">
+    <div v-if="!barsOnly && rules.length" class="flex flex-col gap-2">
       <h3 class="text-xs font-semibold tracking-wider text-slate-500 uppercase">Key rules</h3>
       <div :class="['grid gap-2', !compact && 'sm:grid-cols-2 lg:grid-cols-1']">
         <div
@@ -173,7 +179,7 @@ const phrases = computed(() => toReview.value.flashcards.slice(0, props.compact 
     </div>
 
     <!-- Phrases not mastered yet -->
-    <div v-if="phrases.length" class="flex flex-col gap-2">
+    <div v-if="!barsOnly && phrases.length" class="flex flex-col gap-2">
       <h3 class="text-xs font-semibold tracking-wider text-slate-500 uppercase">
         Phrases to remember
       </h3>

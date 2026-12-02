@@ -86,7 +86,7 @@ and the 30-day grid.
 speech (`src/composables/useSpeech.ts`, `SpeakButton.vue`), preferring a British voice. No server
 is involved; where the browser has no speech, the buttons and Dictation are hidden.
 
-**Review today** on the plan page is a spaced-repetition queue over every practised exercise,
+The first row of the **Today** card on the plan page is a spaced-repetition queue over every practised exercise,
 lessons and vocabulary alike (`src/utils/srs.ts`): a wrong answer brings an item back the next
 day, each right answer in a row pushes it out further (1, 3, 7, 14, 30, 60 days). Right answers
 before an item is due don't move it, so practising twice in a day can't skip the spacing. The
@@ -159,9 +159,10 @@ redirect to them.
 back through previous days; `/?tab=review&date=YYYY-MM-DD` links to a specific day. `/?tab=mistakes` groups every
 mistake by type across all days.
 
-Each review day ends with **Finished this day?**: how many of its exercises you have practised,
+The date bar shows the day's **Mark reviewed** button (with how many exercises are practised)
+while you scroll, and each review day ends with **Finished this day?**: how many of its exercises you have practised,
 and **Mark this day as reviewed** (undo is there too). The date strip shows reviewed days with
-a tick and started ones with an amber dot, and the **Daily review** card on the plan page counts
+a tick and started ones with an amber dot, and the **Today** card on the plan page counts
 reviewed days, lists the ones not reviewed yet and continues with the oldest
 (`src/composables/useReviewDays.ts`). Marks are saved in the progress (`reviewed`), so they sync;
 the newer mark of a day wins.
