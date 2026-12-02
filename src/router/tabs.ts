@@ -6,7 +6,8 @@ import type { RouteLocationRaw } from 'vue-router'
  * Pages are tabs of the single `/` route, picked by the `?tab=` query (`/?tab=review`), so every
  * URL is the root path and works on any static host. The plan (`home`) is the default tab.
  */
-export const TABS = ['home', 'review', 'mistakes', 'youpass', 'add'] as const
+// 'mistakes' is hidden for now (see src/App.vue); add it back here to restore the page
+export const TABS = ['home', 'review', /* 'mistakes', */ 'youpass', 'add'] as const
 
 export type Tab = (typeof TABS)[number]
 

@@ -152,12 +152,16 @@ added and can remove it. Generating can take a minute or two; `vercel.json` give
 ## Daily review
 
 Pages are tabs of the root URL, picked by the `tab` query (`src/router/tabs.ts`): `/` is the plan,
-`/?tab=review`, `/?tab=mistakes`, and `/?tab=youpass` (not in the nav). Old path URLs (`/review/…`, `/mistakes`)
-redirect to them.
+`/?tab=review`, `/?tab=add` and `/?tab=youpass` (the last two not in the nav). Old path URLs
+(`/review/…`) redirect to them.
+
+The **Mistakes** page (`src/views/MistakesView.vue`, every mistake grouped by type) is hidden for
+now: it is commented out of the nav (`src/App.vue`), `TABS` (`src/router/tabs.ts`) and
+`src/views/TabView.vue`, and `/mistakes` or `/?tab=mistakes` open the plan. Uncomment those lines
+to bring it back.
 
 `/?tab=review` opens on today's lesson. Swipe left (or use the date strip / ← → keys) to go
-back through previous days; `/?tab=review&date=YYYY-MM-DD` links to a specific day. `/?tab=mistakes` groups every
-mistake by type across all days.
+back through previous days; `/?tab=review&date=YYYY-MM-DD` links to a specific day.
 
 The date bar shows the day's **Mark reviewed** button (with how many exercises are practised)
 while you scroll, and each review day ends with **Finished this day?**: how many of its exercises you have practised,
@@ -180,7 +184,7 @@ part to remember (`focus`, e.g. the `UN` in `unauthorised`), the word family, an
 With `npm run dev` running:
 
 ```sh
-npm run check:responsive -- http://localhost:5173 / '/?tab=review' '/?tab=mistakes'
+npm run check:responsive -- http://localhost:5173 / '/?tab=review' '/?tab=add'
 ```
 
 Screenshots at 360/390/768/1280px go to `.responsive-shots/`. Locally, run

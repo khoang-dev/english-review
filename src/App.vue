@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import {
-  BookOutlined,
-  CalendarOutlined,
-  FireOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-} from '@ant-design/icons-vue'
+import { CalendarOutlined, FireOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import { tabRoute, useTab } from '@/router/tabs'
 import type { Tab } from '@/router/tabs'
 import { useSync } from '@/composables/useSync'
@@ -15,7 +9,9 @@ import SyncButton from '@/components/SyncButton.vue'
 const navItems: { tab: Tab; label: string; icon: Component }[] = [
   { tab: 'home', label: 'Plan', icon: FireOutlined },
   { tab: 'review', label: 'Daily review', icon: CalendarOutlined },
-  { tab: 'mistakes', label: 'Mistakes', icon: BookOutlined },
+  // Mistakes is hidden for now; to bring it back uncomment this (and import BookOutlined), the
+  // grid-cols-3 below, and its lines in src/router/tabs.ts, index.ts and src/views/TabView.vue
+  // { tab: 'mistakes', label: 'Mistakes', icon: BookOutlined },
 ]
 
 const { startSync, syncKey } = useSync()
@@ -113,7 +109,8 @@ function reload() {
       <nav
         class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
-        <div class="grid grid-cols-3">
+        <!-- One column per nav item (grid-cols-3 with Mistakes back) -->
+        <div class="grid grid-cols-2">
           <RouterLink
             v-for="item in navItems"
             :key="item.tab"

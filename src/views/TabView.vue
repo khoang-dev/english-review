@@ -11,7 +11,8 @@ import NotFoundView from './NotFoundView.vue'
 const views: Record<Tab, Component> = {
   home: HomeView,
   review: ReviewView,
-  mistakes: defineAsyncComponent(() => import('./MistakesView.vue')),
+  // Hidden for now (see src/router/tabs.ts)
+  // mistakes: defineAsyncComponent(() => import('./MistakesView.vue')),
   youpass: defineAsyncComponent(() => import('./YouPassView.vue')),
   add: defineAsyncComponent(() => import('./AddView.vue')),
 }

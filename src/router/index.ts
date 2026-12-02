@@ -13,7 +13,9 @@ const router = createRouter({
       redirect: (to) =>
         reviewRoute(typeof to.params.date === 'string' ? to.params.date : undefined),
     },
-    { path: '/mistakes', redirect: () => tabRoute('mistakes') },
+    // Mistakes is hidden for now: old links go to the plan page
+    // { path: '/mistakes', redirect: () => tabRoute('mistakes') },
+    { path: '/mistakes', redirect: () => tabRoute('home') },
     { path: '/youpass', redirect: () => tabRoute('youpass') },
     {
       path: '/:pathMatch(.*)*',
@@ -27,5 +29,8 @@ const router = createRouter({
     return savedPosition ?? { top: 0 }
   },
 })
+
+// Mistakes is hidden for now: its ?tab= link opens the plan page instead
+router.beforeEach((to) => (to.query.tab === 'mistakes' ? tabRoute('home') : true))
 
 export default router
