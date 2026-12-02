@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpeakButton from '../SpeakButton.vue'
 import { computed, ref } from 'vue'
 import { CheckCircleFilled, CloseCircleFilled } from '@ant-design/icons-vue'
 import { useProgress } from '@/composables/useProgress'
@@ -34,6 +35,7 @@ const missed = ref<QuizQuestion[]>([])
 const round = computed(() => rounds.value[index.value])
 const finished = computed(() => index.value >= rounds.value.length)
 const score = ref(0)
+const correctText = computed(() => round.value?.options.find((o) => o.correct)?.text ?? '')
 const answeredRight = computed(
   () => selected.value !== null && !!round.value?.options[selected.value]?.correct,
 )
@@ -133,14 +135,22 @@ function badgeClass(i: number, correct: boolean): string {
             answeredRight ? 'bg-emerald-50 ring-emerald-100' : 'bg-amber-50 ring-amber-100',
           ]"
         >
-          <p
-            :class="[
-              'text-sm font-semibold',
-              answeredRight ? 'text-emerald-800' : 'text-amber-800',
-            ]"
-          >
-            {{ answeredRight ? 'Correct!' : 'Not quite.' }}
-          </p>
+          <div class="-my-2 flex items-center justify-between gap-2">
+            <p
+              :class="[
+                'text-sm font-semibold',
+                answeredRight ? 'text-emerald-800' : 'text-amber-800',
+              ]"
+            >
+              {{ answeredRight ? 'Correct!' : 'Not quite.' }}
+            </p>
+            <SpeakButton
+              v-if="correctText"
+              :text="correctText"
+              label="Listen to the right answer"
+              tone="emerald"
+            />
+          </div>
           <p v-if="round.question.explanation" class="text-sm leading-relaxed text-slate-700">
             {{ round.question.explanation }}
           </p>

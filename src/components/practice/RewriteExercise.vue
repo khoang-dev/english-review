@@ -6,6 +6,7 @@ import { normalize } from '@/utils/text'
 import HighlightText from '../HighlightText.vue'
 import IssueList from '../IssueList.vue'
 import ProgressHeader from './ProgressHeader.vue'
+import SpeakButton from '../SpeakButton.vue'
 import type { RewriteExercise } from '@/types/exercise'
 
 const props = defineProps<{ items: RewriteExercise[] }>()
@@ -91,9 +92,12 @@ function go(step: -1 | 1) {
       </p>
 
       <div class="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-100">
-        <p class="mb-1 text-xs font-semibold tracking-wide text-emerald-700 uppercase">
-          Suggested answer
-        </p>
+        <div class="-mt-2 mb-1 flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold tracking-wide text-emerald-700 uppercase">
+            Suggested answer
+          </p>
+          <SpeakButton :text="sentence.corrected" label="Listen to the answer" tone="emerald" />
+        </div>
         <p class="text-[15px] leading-relaxed text-slate-800">
           <HighlightText :text="sentence.corrected" :phrases="sentence.fixes" variant="right" />
         </p>

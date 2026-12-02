@@ -17,6 +17,7 @@ import { formatLongDate, relativeDayLabel } from '@/utils/date'
 import { PLAN_LENGTH, planDayNumber } from '@/utils/plan'
 import CategoryPill from './CategoryPill.vue'
 import KnowledgeSummary from './KnowledgeSummary.vue'
+import SpeakButton from './SpeakButton.vue'
 import SentenceCard from './SentenceCard.vue'
 
 import type { Lesson } from '@/types/lesson'
@@ -149,9 +150,10 @@ const stats = computed<{ label: string; value: number; suffix?: string }[]>(() =
                 <CloseOutlined class="mt-1 shrink-0 text-xs" />
                 <span class="line-through decoration-rose-300">{{ example.wrong }}</span>
               </span>
-              <span class="flex items-start gap-2 font-medium text-emerald-700">
-                <CheckOutlined class="mt-1 shrink-0 text-xs" />
-                {{ example.right }}
+              <span class="-my-2 flex items-center gap-2 font-medium text-emerald-700">
+                <CheckOutlined class="shrink-0 text-xs" />
+                <span class="min-w-0 flex-1">{{ example.right }}</span>
+                <SpeakButton :text="example.right" size="sm" tone="emerald" label="Listen" />
               </span>
             </li>
           </ul>

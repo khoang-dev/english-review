@@ -19,6 +19,16 @@ function englishVoice(): SpeechSynthesisVoice | undefined {
   )
 }
 
+/** Only the English to read: drops notes in brackets and marks like ✓ or →. */
+export function speakable(text: string): string {
+  return text
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[✓✗→←…]/g, ' ')
+    .replace(/\b(sb|sth)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 /** Read `text`; reading the same text again stops it. `rate` < 1 is slower (dictation). */
 function speak(text: string, rate = 0.95) {
   if (!speechSupported) return

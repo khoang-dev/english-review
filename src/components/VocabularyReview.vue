@@ -128,7 +128,7 @@ function reveal(word: string) {
             >
             <span v-if="w.ipa" class="text-sm text-slate-500">/{{ w.ipa }}/</span>
           </div>
-          <SpeakButton :text="w.word.replace(/\b(sb|sth)\b/g, '')" :label="`Say ${w.word}`" />
+          <SpeakButton :text="w.word" :label="`Say ${w.word}`" />
         </div>
 
         <button

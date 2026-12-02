@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpeakButton from '@/components/SpeakButton.vue'
 import { computed, ref } from 'vue'
 import { CheckOutlined, CloseOutlined, RightOutlined } from '@ant-design/icons-vue'
 import { categories, lessonMistakes, lessons } from '@/data/lessons'
@@ -101,8 +102,9 @@ const filterClass = (active: boolean) =>
               <CloseOutlined class="text-xs" />
               <span class="line-through decoration-rose-300">{{ example.wrong }}</span>
             </span>
-            <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700">
+            <span class="-my-2 inline-flex items-center gap-1.5 font-medium text-emerald-700">
               <CheckOutlined class="text-xs" /> {{ example.right }}
+              <SpeakButton :text="example.right" size="sm" tone="emerald" />
             </span>
           </li>
         </ul>

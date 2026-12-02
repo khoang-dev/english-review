@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpeakButton from '../SpeakButton.vue'
 import { computed, nextTick, ref } from 'vue'
 import { CheckCircleFilled, InfoCircleFilled } from '@ant-design/icons-vue'
 import { useProgress } from '@/composables/useProgress'
@@ -32,6 +33,10 @@ const parts = computed(() => {
       : { key: `t${blank}-${part.text}`, blank: -1, answers: [], text: part.text },
   )
 })
+/** The full sentence with the first accepted answer in each blank, for listening. */
+const fullSentence = computed(() =>
+  parts.value.map((p) => (p.blank < 0 ? p.text : (p.answers[0] ?? ''))).join(''),
+)
 const blankCount = computed(() => parts.value.filter((p) => p.blank >= 0).length)
 
 const results = computed(() =>
@@ -140,6 +145,10 @@ function restart(items: BlankExercise[]) {
       </div>
 
       <template v-if="checked">
+        <div class="-my-2 flex items-center gap-1 text-sm text-slate-500">
+          <SpeakButton :text="fullSentence" label="Listen to the sentence" />
+          Listen to the sentence
+        </div>
         <p
           v-if="allRight"
           class="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-800"

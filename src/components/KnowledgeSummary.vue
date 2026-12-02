@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpeakButton from './SpeakButton.vue'
 import { computed } from 'vue'
 import { ArrowRightOutlined, CheckOutlined, CloseOutlined, FireFilled } from '@ant-design/icons-vue'
 import { categories, lessonMistakes } from '@/data/lessons'
@@ -186,9 +187,12 @@ const phrases = computed(() => toReview.value.flashcards.slice(0, props.compact 
             <CloseOutlined class="mt-1 shrink-0 text-xs" />
             <span class="break-words">{{ card.front }}</span>
           </span>
-          <span class="flex min-w-0 items-start gap-1.5 font-medium text-emerald-700 sm:flex-1">
-            <CheckOutlined class="mt-1 shrink-0 text-xs" />
-            <span class="break-words">{{ card.back }}</span>
+          <span
+            class="-my-2 flex min-w-0 items-center gap-1.5 font-medium text-emerald-700 sm:flex-1"
+          >
+            <CheckOutlined class="shrink-0 text-xs" />
+            <span class="min-w-0 flex-1 break-words">{{ card.back }}</span>
+            <SpeakButton :text="card.back" size="sm" tone="emerald" />
           </span>
         </li>
       </ul>

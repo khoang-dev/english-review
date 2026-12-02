@@ -6,6 +6,7 @@ import { shuffle } from '@/utils/text'
 import CategoryPill from '../CategoryPill.vue'
 import PracticeResult from './PracticeResult.vue'
 import ProgressHeader from './ProgressHeader.vue'
+import SpeakButton from '../SpeakButton.vue'
 import type { Flashcard } from '@/types/exercise'
 
 const props = defineProps<{ cards: Flashcard[] }>()
@@ -21,6 +22,13 @@ const known = ref(new Set<string>())
 const card = computed(() => deck.value[index.value])
 const finished = computed(() => index.value >= deck.value.length)
 const learning = computed(() => deck.value.filter((c) => !known.value.has(c.id)))
+
+// The English side: a vocabulary card's word (front), a lesson card's correct phrase (back)
+const listenText = computed(() => {
+  if (!card.value) return ''
+  if (card.value.lessonId.startsWith('vocab:')) return card.value.front
+  return flipped.value ? card.value.back : ''
+})
 
 function answer(gotIt: boolean) {
   if (!card.value) return
@@ -94,6 +102,11 @@ function restart(cards: Flashcard[]) {
           </div>
         </div>
       </button>
+
+      <div v-if="listenText" class="-my-2 flex items-center justify-center gap-1 text-sm">
+        <SpeakButton :text="listenText" label="Listen" />
+        <span class="text-slate-500">Listen</span>
+      </div>
 
       <div v-if="flipped" class="grid grid-cols-2 gap-2">
         <a-button size="large" block danger @click="answer(false)">Still learning</a-button>
