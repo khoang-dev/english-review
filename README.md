@@ -83,7 +83,7 @@ Results are kept in `localStorage` (`src/composables/useProgress.ts`) and feed t
 and the 30-day grid.
 
 **Listen** buttons read words, examples and corrected sentences aloud with the browser's own
-speech (`src/composables/useSpeech.ts`, `SpeakButton.vue`), preferring a British voice. No server
+speech (`src/composables/useSpeech.ts`, `SpeakButton.vue`), preferring a US English voice. No server
 is involved; where the browser has no speech, the buttons and Dictation are hidden.
 
 The first row of the **Today** card on the plan page is a spaced-repetition queue over every practised exercise,
