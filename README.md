@@ -9,6 +9,9 @@ Vue 3 + Vite app using Vue Router, Ant Design Vue, and Tailwind CSS v4.
 - **Ant Design Vue 4** — components are auto-imported on demand via
   `unplugin-vue-components` (just use `<a-button>` etc. in templates)
 - **Tailwind CSS v4** — via `@tailwindcss/vite`, entry at `src/assets/main.css`
+- **Design**: tokens in `src/assets/main.css` and `src/theme.ts`, shared pieces in
+  `src/components/ui/`, app shell in `src/components/layout/`, page parts in
+  `src/components/plan/`, `review/` and `practice/`
 - **ESLint** (flat config) + **Prettier**
 - **yorkie** + **lint-staged** — runs ESLint/Prettier on staged files before each commit
 

@@ -21,7 +21,7 @@ function reload() {
     <div class="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
       <RouterLink
         :to="tabRoute('home')"
-        class="flex h-11 items-center gap-2 text-lg font-extrabold text-slate-900"
+        class="flex h-11 items-center gap-2 text-base font-extrabold whitespace-nowrap text-slate-900 sm:text-lg"
       >
         <!-- Speech bubble mark -->
         <span
