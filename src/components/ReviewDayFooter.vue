@@ -1,61 +1,59 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CheckCircleFilled } from '@ant-design/icons-vue'
+import { CheckCircleFilled, CheckOutlined } from '@ant-design/icons-vue'
 import { useProgress } from '@/composables/useProgress'
 import type { ReviewDayInfo } from '@/composables/useReviewDays'
 import { formatLongDate } from '@/utils/date'
+import AppCard from './ui/AppCard.vue'
+import ProgressBar from './ui/ProgressBar.vue'
 
 /** End of a daily-review day: how much of it you practised, and marking it as studied. */
 const props = defineProps<{ info: ReviewDayInfo }>()
 
 const { setReviewed } = useProgress()
 
-// Width is a runtime percentage (see :style below)
+const done = computed(() => props.info.status === 'done')
 const percent = computed(() =>
-  props.info.total ? Math.round((props.info.practised / props.info.total) * 100) : 0,
+  props.info.total ? (props.info.practised / props.info.total) * 100 : 0,
 )
 </script>
 
 <template>
-  <section
-    :class="[
-      'flex flex-col gap-3 rounded-3xl p-4 ring-1 sm:p-5',
-      info.status === 'done' ? 'bg-emerald-50 ring-emerald-200' : 'bg-white ring-slate-200',
-    ]"
-  >
-    <div class="flex items-center justify-between gap-3 text-sm">
-      <span class="font-semibold text-slate-800">
-        <template v-if="info.status === 'done'">
-          <CheckCircleFilled class="text-emerald-500!" /> Reviewed
-          <span v-if="info.doneOn" class="font-normal text-slate-600">
-            on {{ formatLongDate(info.doneOn) }}
-          </span>
-        </template>
-        <template v-else>Finished this day?</template>
-      </span>
-      <span class="shrink-0 text-xs text-slate-500">
-        {{ info.practised }}/{{ info.total }} exercises practised
-      </span>
+  <AppCard>
+    <div class="flex items-start gap-3">
+      <CheckCircleFilled v-if="done" class="text-3xl text-emerald-500!" />
+      <div class="min-w-0">
+        <h2 class="text-xl font-extrabold text-slate-900">
+          {{ done ? 'Day reviewed, nice work!' : 'Finished with this day?' }}
+        </h2>
+        <p class="mt-0.5 text-sm text-slate-600">
+          <template v-if="done && info.doneOn">
+            Marked on {{ formatLongDate(info.doneOn) }}.
+          </template>
+          {{ info.practised }} of {{ info.total }} exercises practised.
+        </p>
+      </div>
     </div>
 
-    <div class="h-1.5 overflow-hidden rounded-full bg-slate-200/70">
-      <div
-        :class="['h-full rounded-full', info.status === 'done' ? 'bg-emerald-500' : 'bg-brand-500']"
-        :style="{ width: `${percent}%` }"
-      />
-    </div>
+    <ProgressBar
+      :percent="percent"
+      label="Exercises practised"
+      :tone="done ? 'success' : 'brand'"
+    />
 
+    <a-button v-if="done" size="large" block @click="setReviewed(info.date, false)">
+      Undo reviewed
+    </a-button>
     <a-button
-      v-if="info.status !== 'done'"
+      v-else
       type="primary"
       size="large"
       block
+      class="flex! items-center justify-center"
       @click="setReviewed(info.date, true)"
     >
-      Mark this day as reviewed
+      <template #icon><CheckOutlined /></template>
+      Mark as reviewed
     </a-button>
-    <a-button v-else size="large" block @click="setReviewed(info.date, false)">
-      Not done — undo
-    </a-button>
-  </section>
+  </AppCard>
 </template>

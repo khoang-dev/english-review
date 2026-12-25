@@ -7,12 +7,12 @@ const URL = 'https://youpass.vn/'
 <template>
   <div class="flex flex-col gap-3 px-4">
     <div class="flex items-center justify-between gap-3">
-      <h1 class="m-0 text-lg font-bold text-slate-900">YouPass</h1>
+      <h1 class="text-2xl font-extrabold text-slate-900">YouPass</h1>
       <a
         :href="URL"
         target="_blank"
         rel="noopener noreferrer"
-        class="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-brand-600 hover:bg-brand-50 active:bg-brand-100"
+        class="flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-brand-700 hover:bg-brand-100 active:bg-brand-200"
       >
         Open in new tab <ExportOutlined />
       </a>
@@ -22,14 +22,14 @@ const URL = 'https://youpass.vn/'
     <iframe
       :src="URL"
       title="YouPass"
-      class="h-[calc(100dvh-15rem)] w-full rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 md:h-[calc(100dvh-10rem)]"
+      class="h-[calc(100dvh-15rem)] w-full rounded-3xl bg-white md:h-[calc(100dvh-10rem)]"
       referrerpolicy="strict-origin-when-cross-origin"
       sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
       allow="autoplay; microphone; fullscreen"
     />
 
-    <p class="m-0 text-center text-xs text-slate-500">
-      Page blank? Some sites block being shown inside other apps — use “Open in new tab”.
+    <p class="text-center text-sm text-slate-600">
+      Is the page blank? Use “Open in new tab” instead.
     </p>
   </div>
 </template>

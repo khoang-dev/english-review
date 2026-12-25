@@ -1,34 +1,71 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { SmileFilled, TrophyFilled } from '@ant-design/icons-vue'
+import type { Component } from 'vue'
+import { LikeFilled, RocketFilled, SmileFilled, TrophyFilled } from '@ant-design/icons-vue'
+import ProgressBar from '@/components/ui/ProgressBar.vue'
 
+/** End of a round: the score, a message that fits it, and what to do next (slot for buttons). */
 const props = defineProps<{ score: number; total: number; noun?: string }>()
 
-const perfect = computed(() => props.total > 0 && props.score === props.total)
-const message = computed(() => {
+interface Level {
+  icon: Component
+  badge: string
+  title: string
+  text: string
+}
+
+const level = computed<Level>(() => {
   const ratio = props.total ? props.score / props.total : 0
-  if (ratio === 1) return 'Perfect! You know all of these.'
-  if (ratio >= 0.7) return 'Nice work — just a few left to review.'
-  return 'Keep going — practise the missed ones again.'
+  if (ratio === 1)
+    return {
+      icon: TrophyFilled,
+      badge: 'bg-sun-100 text-sun-700',
+      title: 'Perfect round!',
+      text: 'You got every single one. Come back in a few days to keep them fresh.',
+    }
+  if (ratio >= 0.7)
+    return {
+      icon: LikeFilled,
+      badge: 'bg-emerald-100 text-emerald-700',
+      title: 'Great work!',
+      text: 'Almost there. One more go at the ones you missed.',
+    }
+  if (ratio >= 0.4)
+    return {
+      icon: SmileFilled,
+      badge: 'bg-brand-100 text-brand-700',
+      title: 'Good progress!',
+      text: 'You know a good part of these. Try the missed ones again while they are fresh.',
+    }
+  return {
+    icon: RocketFilled,
+    badge: 'bg-brand-100 text-brand-700',
+    title: 'That was a tough one',
+    text: 'Mistakes are how it sticks. Go through the missed ones again, it gets easier.',
+  }
 })
 </script>
 
 <template>
-  <div class="flex flex-col items-center gap-4 py-6 text-center">
+  <div class="flex grow flex-col items-center justify-center gap-5 py-6 text-center">
     <span
-      :class="[
-        'grid size-16 place-items-center rounded-2xl text-3xl',
-        perfect ? 'bg-amber-50 text-amber-500' : 'bg-brand-50 text-brand-500',
-      ]"
+      :class="['grid size-24 place-items-center rounded-full text-5xl', level.badge]"
+      aria-hidden="true"
     >
-      <TrophyFilled v-if="perfect" />
-      <SmileFilled v-else />
+      <component :is="level.icon" />
     </span>
-    <p class="text-3xl font-bold text-slate-900">
-      {{ score }}<span class="text-lg font-medium text-slate-400">/{{ total }}</span>
-    </p>
-    <p class="text-sm text-slate-500">{{ noun ?? 'correct' }} · {{ message }}</p>
-    <div class="flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
+    <div class="flex max-w-sm flex-col gap-1.5">
+      <h3 class="text-2xl font-extrabold text-slate-900">{{ level.title }}</h3>
+      <p class="text-base text-slate-600">{{ level.text }}</p>
+    </div>
+    <div class="flex w-full max-w-xs flex-col gap-2">
+      <p class="text-base font-bold text-slate-700">
+        <span class="text-3xl font-black text-slate-900">{{ score }}</span> of {{ total }}
+        {{ noun ?? 'correct' }}
+      </p>
+      <ProgressBar :percent="total ? (score / total) * 100 : 0" label="Score" tone="success" />
+    </div>
+    <div class="flex w-full max-w-xs flex-col gap-2">
       <slot />
     </div>
   </div>

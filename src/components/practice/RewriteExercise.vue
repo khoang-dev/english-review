@@ -1,126 +1,138 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CheckCircleFilled, InfoCircleFilled } from '@ant-design/icons-vue'
+import { CheckOutlined, UndoOutlined } from '@ant-design/icons-vue'
 import { useProgress } from '@/composables/useProgress'
-import { normalize } from '@/utils/text'
-import HighlightText from '../HighlightText.vue'
+import { normalize, shuffle } from '@/utils/text'
 import IssueList from '../IssueList.vue'
+import CorrectedSentence from '../review/CorrectedSentence.vue'
+import ExerciseShell from './ExerciseShell.vue'
+import type { Verdict } from './ExerciseShell.vue'
 import ProgressHeader from './ProgressHeader.vue'
-import SpeakButton from '../SpeakButton.vue'
+import RoundNav from './RoundNav.vue'
+import RoundResult from './RoundResult.vue'
+import { useRound } from './useRound'
 import type { RewriteExercise } from '@/types/exercise'
 
 const props = defineProps<{ items: RewriteExercise[] }>()
 
 const { record, setKnown, stat } = useProgress()
+const round = useRound(props.items)
+const { index, total, item, isLast, score, missed } = round
 
-const index = ref(0)
-const answer = ref('')
+const text = ref('')
 const revealed = ref(false)
-const result = ref<'match' | 'different' | null>(null)
+const verdict = ref<Verdict | null>(null)
 
-// `index` always stays within 0..total-1
-const item = computed(() => props.items[index.value]!)
-const sentence = computed(() => item.value.sentence)
-const total = computed(() => props.items.length)
-const isMastered = computed(() => !!stat(item.value.id)?.known)
-const masteredCount = computed(() => props.items.filter((i) => stat(i.id)?.known).length)
+const isMastered = computed(() => !!item.value && !!stat(item.value.id)?.known)
 
 function check() {
-  if (!answer.value.trim()) return
-  const accepted = [sentence.value.corrected, sentence.value.alternative].filter(
-    (text): text is string => !!text,
+  if (!text.value.trim() || !item.value || revealed.value) return
+  const { corrected, alternative } = item.value.sentence
+  const matches = [corrected, alternative].some(
+    (accepted) => accepted && normalize(accepted) === normalize(text.value),
   )
-  const matches = accepted.some((text) => normalize(text) === normalize(answer.value))
   record(item.value.id, matches)
-  result.value = matches ? 'match' : 'different'
+  round.answer(matches)
+  verdict.value = matches ? 'right' : 'close'
   revealed.value = true
 }
 
-function go(step: -1 | 1) {
-  index.value = (index.value + step + total.value) % total.value
-  answer.value = ''
+/** Another wording can be right too, so you decide whether you know it. */
+function toggleMastered() {
+  if (!item.value) return
+  const known = !isMastered.value
+  setKnown(item.value.id, known)
+  round.answer(known, true)
+}
+
+function clear() {
+  text.value = ''
   revealed.value = false
-  result.value = null
+  verdict.value = null
+}
+
+function go(move: () => void) {
+  clear()
+  move()
 }
 </script>
 
 <template>
-  <div class="flex flex-col gap-5">
-    <ProgressHeader
-      :index="index"
-      :total="total"
-      :done="masteredCount"
-      done-label="mastered"
-      :label="sentence.label"
-    />
+  <ExerciseShell
+    v-if="item"
+    :verdict="verdict"
+    :revealed="revealed"
+    :message="
+      verdict === 'right'
+        ? 'Correct, well done!'
+        : 'Different from our answer. Compare the two sentences.'
+    "
+  >
+    <ProgressHeader :index="index" :total="total" :score="score" :answered="revealed" />
 
-    <div class="flex flex-col gap-2">
-      <p class="text-sm font-medium text-slate-500">Rewrite this sentence correctly</p>
-      <p class="rounded-2xl bg-slate-50 p-4 text-[15px] leading-relaxed text-slate-800">
-        {{ sentence.original }}
+    <h3 class="text-xl font-extrabold text-slate-900">Rewrite this sentence correctly</h3>
+    <div class="flex flex-col gap-1 rounded-2xl bg-canvas p-4">
+      <p class="text-sm font-bold text-slate-600">{{ item.sentence.label }}</p>
+      <p class="text-lg leading-relaxed font-semibold text-slate-900">
+        {{ item.sentence.original }}
       </p>
     </div>
 
     <a-textarea
-      v-model:value="answer"
+      v-model:value="text"
       :auto-size="{ minRows: 3, maxRows: 6 }"
       placeholder="Type your corrected sentence…"
-      :disabled="revealed"
+      aria-label="Your corrected sentence"
+      :readonly="revealed"
       class="text-base!"
       @press-enter.prevent="check"
     />
 
-    <div v-if="!revealed" class="grid grid-cols-2 gap-2">
-      <a-button size="large" block @click="revealed = true">Show answer</a-button>
-      <a-button type="primary" size="large" block :disabled="!answer.trim()" @click="check">
-        Check
-      </a-button>
-    </div>
-
-    <div v-else class="flex flex-col gap-4">
-      <p
-        v-if="result === 'match'"
-        class="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-800"
-      >
-        <CheckCircleFilled class="text-emerald-500!" /> Correct — it matches the suggested answer.
-      </p>
-      <p
-        v-else-if="result === 'different'"
-        class="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-800"
-      >
-        <InfoCircleFilled class="text-amber-500!" /> Not quite the same — compare with the answer.
-      </p>
-
-      <div class="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-100">
-        <div class="-mt-2 mb-1 flex items-center justify-between gap-2">
-          <p class="text-xs font-semibold tracking-wide text-emerald-700 uppercase">
-            Suggested answer
-          </p>
-          <SpeakButton :text="sentence.corrected" label="Listen to the answer" tone="emerald" />
-        </div>
-        <p class="text-[15px] leading-relaxed text-slate-800">
-          <HighlightText :text="sentence.corrected" :phrases="sentence.fixes" variant="right" />
-        </p>
-        <p v-if="sentence.alternative" class="mt-2 text-sm text-slate-600">
-          <span class="font-medium">More natural:</span> <em>{{ sentence.alternative }}</em>
-        </p>
-      </div>
-
-      <IssueList :issues="sentence.issues" />
-
+    <template v-if="revealed">
+      <CorrectedSentence
+        data-answer
+        class="scroll-mb-36"
+        :sentence="item.sentence"
+        title="Suggested answer"
+      />
+      <IssueList :issues="item.sentence.issues" />
       <a-button
         size="large"
         block
-        :type="isMastered ? 'default' : 'dashed'"
-        @click="setKnown(item.id, !isMastered)"
+        class="flex! items-center justify-center"
+        @click="toggleMastered"
       >
-        {{ isMastered ? '✓ Mastered — undo' : 'I know this now — mark as mastered' }}
+        <template #icon><UndoOutlined v-if="isMastered" /><CheckOutlined v-else /></template>
+        {{ isMastered ? 'Mastered. Undo' : 'I know this now' }}
       </a-button>
-    </div>
+    </template>
 
-    <div class="grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
-      <a-button size="large" block @click="go(-1)">Previous</a-button>
-      <a-button size="large" block type="primary" ghost @click="go(1)">Next</a-button>
-    </div>
-  </div>
+    <RoundNav
+      :can-go-back="index > 0"
+      :can-skip="!revealed"
+      @previous="go(round.previous)"
+      @skip="go(round.next)"
+    />
+
+    <template #actions>
+      <a-button v-if="revealed" type="primary" size="large" block @click="go(round.next)">
+        {{ isLast ? 'See results' : 'Next sentence' }}
+      </a-button>
+      <div v-else class="grid grid-cols-2 gap-2">
+        <a-button size="large" block @click="revealed = true">Show answer</a-button>
+        <a-button type="primary" size="large" block :disabled="!text.trim()" @click="check">
+          Check
+        </a-button>
+      </div>
+    </template>
+  </ExerciseShell>
+
+  <RoundResult
+    v-else
+    :score="score"
+    :total="total"
+    :missed="missed.length"
+    @retry="round.restart(missed)"
+    @restart="round.restart(shuffle(items))"
+  />
 </template>

@@ -1,205 +1,55 @@
 <script setup lang="ts">
-import { speechSupported } from '@/composables/useSpeech'
 import { computed, ref } from 'vue'
-import {
-  CheckOutlined,
-  CloseOutlined,
-  EditOutlined,
-  FormOutlined,
-  QuestionCircleOutlined,
-  RetweetOutlined,
-  SoundOutlined,
-} from '@ant-design/icons-vue'
-import type { Component } from 'vue'
-import { lessonMistakes } from '@/data/lessons'
 import { getExercises } from '@/data/exercises'
-import { formatLongDate, relativeDayLabel } from '@/utils/date'
-import { PLAN_LENGTH, planDayNumber } from '@/utils/plan'
-import CategoryPill from './CategoryPill.vue'
 import KnowledgeSummary from './KnowledgeSummary.vue'
-import SpeakButton from './SpeakButton.vue'
-import SentenceCard from './SentenceCard.vue'
-
+import LessonHeader from './review/LessonHeader.vue'
+import PracticeModes from './review/PracticeModes.vue'
+import RuleCard from './review/RuleCard.vue'
+import SentenceList from './review/SentenceList.vue'
+import StrengthsCard from './review/StrengthsCard.vue'
+import SegmentedTabs from './ui/SegmentedTabs.vue'
 import type { Lesson } from '@/types/lesson'
 import type { ExerciseSet, PracticeTab } from '@/types/exercise'
 
+/** A corrected piece of writing: what it is, ways to practise it, and its parts in tabs. */
 const props = defineProps<{ lesson: Lesson }>()
 
 const emit = defineEmits<{ practice: [set: ExerciseSet, tab?: PracticeTab] }>()
 
 const exercises = computed(() => getExercises(props.lesson))
-const dayNumber = computed(() => planDayNumber(props.lesson.date))
 
-const modes: { tab: PracticeTab; label: string; icon: Component }[] = [
-  { tab: 'flashcards', label: 'Flashcards', icon: RetweetOutlined },
-  { tab: 'quiz', label: 'Quiz', icon: QuestionCircleOutlined },
-  { tab: 'blanks', label: 'Fill blanks', icon: FormOutlined },
-  { tab: 'rewrite', label: 'Rewrite', icon: EditOutlined },
-  // Listen-and-type needs the browser's speech
-  ...(speechSupported
-    ? [{ tab: 'dictation' as const, label: 'Dictation', icon: SoundOutlined }]
-    : []),
-]
-
-const mistakeCount = computed(() => lessonMistakes(props.lesson).length)
-
-const openSentences = ref(new Set<string>())
-const allOpen = computed(() => openSentences.value.size === props.lesson.sentences.length)
-
-function setOpen(label: string, value: boolean) {
-  const next = new Set(openSentences.value)
-  if (value) next.add(label)
-  else next.delete(label)
-  openSentences.value = next
-}
-
-function toggleAll() {
-  openSentences.value = allOpen.value
-    ? new Set()
-    : new Set(props.lesson.sentences.map((s) => s.label))
-}
-
-const stats = computed<{ label: string; value: number; suffix?: string }[]>(() => [
-  { label: 'Score', value: props.lesson.score, suffix: '/10' },
-  { label: 'Sentences', value: props.lesson.sentences.length },
-  { label: 'Mistakes', value: mistakeCount.value },
+type Part = 'rules' | 'sentences' | 'progress'
+const part = ref<Part>('rules')
+const parts = computed<{ value: Part; label: string; count?: number }[]>(() => [
+  { value: 'rules', label: 'Rules', count: props.lesson.focusPoints.length },
+  { value: 'sentences', label: 'Sentences', count: props.lesson.sentences.length },
+  { value: 'progress', label: 'Progress' },
 ])
 </script>
 
 <template>
-  <article class="flex flex-col gap-6">
-    <!-- Hero: what the lesson is, its numbers, the overview and the ways to practise -->
-    <div
-      class="flex flex-col gap-3 rounded-3xl bg-linear-to-br from-brand-600 to-violet-600 p-4 text-white shadow-lg shadow-brand-600/20 sm:p-5"
-    >
-      <div>
-        <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-brand-100">
-          <span
-            v-if="dayNumber"
-            class="rounded-full bg-white/15 px-2 py-0.5 font-semibold text-white"
-          >
-            Day {{ dayNumber }}/{{ PLAN_LENGTH }}
-          </span>
-          {{ relativeDayLabel(lesson.date) }} · {{ formatLongDate(lesson.date) }}
-        </p>
-        <h2 class="mt-1 text-xl font-bold tracking-tight sm:text-2xl">{{ lesson.title }}</h2>
-      </div>
+  <article class="flex flex-col gap-4">
+    <LessonHeader :lesson="lesson" />
+    <PracticeModes :exercises="exercises" @practice="(set, tab) => emit('practice', set, tab)" />
 
-      <dl class="flex flex-wrap gap-2 text-sm">
-        <div
-          v-for="stat in stats"
-          :key="stat.label"
-          class="flex items-baseline gap-1 rounded-full bg-white/12 px-3 py-1 ring-1 ring-white/15"
-        >
-          <dd class="font-bold">
-            {{ stat.value
-            }}<span v-if="stat.suffix" class="font-medium text-brand-200">{{ stat.suffix }}</span>
-          </dd>
-          <dt class="text-brand-100">{{ stat.label.toLowerCase() }}</dt>
-        </div>
-      </dl>
+    <SegmentedTabs v-model="part" :options="parts" label="Parts of this lesson" />
 
-      <p class="text-sm leading-relaxed text-brand-50">{{ lesson.overview }}</p>
-
-      <div class="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        <button
-          v-for="mode in modes"
-          :key="mode.tab"
-          type="button"
-          :disabled="!exercises[mode.tab].length"
-          class="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl bg-white px-1 text-xs font-semibold text-brand-700 shadow-sm transition-colors hover:bg-brand-50 active:bg-brand-100 disabled:opacity-50"
-          @click="emit('practice', exercises, mode.tab)"
-        >
-          <component :is="mode.icon" class="text-lg" />
-          <span class="max-w-full truncate">{{ mode.label }}</span>
-          <span class="text-[11px] font-medium text-brand-400">{{
-            exercises[mode.tab].length
-          }}</span>
-        </button>
-      </div>
+    <div v-if="part === 'rules'" class="grid gap-3 md:grid-cols-2">
+      <RuleCard v-for="rule in lesson.focusPoints" :key="rule.title" :rule="rule" />
     </div>
 
-    <!-- Rules -->
-    <section class="flex flex-col gap-3">
-      <h3 class="px-1 text-xs font-semibold tracking-wider text-slate-500 uppercase">
-        Remember these rules
-      </h3>
-      <div class="grid gap-3 md:grid-cols-2">
-        <div
-          v-for="point in lesson.focusPoints"
-          :key="point.title"
-          class="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
-        >
-          <div class="flex flex-col items-start gap-2">
-            <CategoryPill :category="point.category" />
-            <h4 class="font-semibold text-slate-900">{{ point.title }}</h4>
-            <p class="text-sm leading-relaxed text-slate-600">{{ point.rule }}</p>
-          </div>
-          <ul class="mt-auto flex flex-col gap-2 border-t border-slate-100 pt-3 text-sm">
-            <li v-for="(example, i) in point.examples" :key="i" class="flex flex-col gap-1">
-              <span class="flex items-start gap-2 text-rose-600">
-                <CloseOutlined class="mt-1 shrink-0 text-xs" />
-                <span class="line-through decoration-rose-300">{{ example.wrong }}</span>
-              </span>
-              <span class="-my-2 flex items-center gap-2 font-medium text-emerald-700">
-                <CheckOutlined class="shrink-0 text-xs" />
-                <span class="min-w-0 flex-1">{{ example.right }}</span>
-                <SpeakButton :text="example.right" size="sm" tone="emerald" label="Listen" />
-              </span>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </section>
+    <!-- v-show keeps the corrections you opened when you look at another part -->
+    <SentenceList v-show="part === 'sentences'" :sentences="lesson.sentences" />
 
-    <KnowledgeSummary
-      :lessons="[lesson]"
-      title="Review checklist"
-      compact
-      bars-only
-      @practice="emit('practice', $event)"
-    />
-
-    <!-- Sentences -->
-    <section class="flex flex-col gap-3">
-      <div class="flex items-center justify-between gap-2 px-1">
-        <h3 class="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-          Your sentences
-        </h3>
-        <button
-          type="button"
-          class="h-11 rounded-lg px-2 text-sm font-medium text-brand-600 hover:bg-brand-50"
-          @click="toggleAll"
-        >
-          {{ allOpen ? 'Hide all' : 'Show all corrections' }}
-        </button>
-      </div>
-      <p class="px-1 text-sm text-slate-500">
-        Try to spot the mistakes before you open each correction.
-      </p>
-      <SentenceCard
-        v-for="sentence in lesson.sentences"
-        :key="sentence.label"
-        :sentence="sentence"
-        :open="openSentences.has(sentence.label)"
-        @update:open="setOpen(sentence.label, $event)"
+    <template v-if="part === 'progress'">
+      <KnowledgeSummary
+        :lessons="[lesson]"
+        title="Your progress"
+        compact
+        bars-only
+        @practice="emit('practice', $event)"
       />
-    </section>
-
-    <!-- Strengths -->
-    <section class="flex flex-col gap-3">
-      <h3 class="px-1 text-xs font-semibold tracking-wider text-slate-500 uppercase">
-        What you did well
-      </h3>
-      <div class="flex flex-wrap gap-2">
-        <span
-          v-for="item in lesson.strengths"
-          :key="item"
-          class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-sm text-emerald-700 ring-1 ring-emerald-200 ring-inset"
-        >
-          <CheckOutlined class="text-xs" /> {{ item }}
-        </span>
-      </div>
-    </section>
+      <StrengthsCard :items="lesson.strengths" />
+    </template>
   </article>
 </template>

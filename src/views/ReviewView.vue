@@ -49,6 +49,11 @@ const activeDay = computed<string>({
   },
 })
 
+const dayNote = computed(() => {
+  const info = reviewInfo.value.get(activeDay.value)
+  return info ? `${info.practised} of ${info.total} practised` : 'Nothing to review'
+})
+
 const activeIndex = computed<number>({
   get: () => days.value.indexOf(activeDay.value),
   set: (i) => (activeDay.value = days.value[i] ?? today),
@@ -108,13 +113,14 @@ function practice(date: string, set: ExerciseSet, tab?: PracticeTab, kind = 'Pra
   <div class="mx-auto flex w-full max-w-3xl flex-col gap-4">
     <div
       ref="stickyBar"
-      class="sticky top-14 z-20 -mt-4 border-b border-slate-200/70 bg-slate-50/90 pt-1 pb-2 backdrop-blur-md md:-mt-6 md:pt-3"
+      class="sticky top-14 z-20 -mt-4 bg-canvas/90 pt-1 pb-2 backdrop-blur-md md:-mt-6 md:pt-3"
     >
       <DateStrip
         :model-value="activeDay"
         :days="days"
         :review-days="reviewDays"
         :statuses="reviewStatuses"
+        :note="dayNote"
         @update:model-value="changeDay"
       >
         <template #status>
@@ -126,7 +132,7 @@ function practice(date: string, set: ExerciseSet, tab?: PracticeTab, kind = 'Pra
     <div ref="carouselTop">
       <DayCarousel v-model="activeIndex" :items="days">
         <template #default="{ item: day }">
-          <div class="flex flex-col gap-10 pb-2">
+          <div class="flex flex-col gap-6">
             <LessonReview
               v-for="lesson in getLessonsByDate(day)"
               :key="lesson.id"
@@ -150,7 +156,7 @@ function practice(date: string, set: ExerciseSet, tab?: PracticeTab, kind = 'Pra
       </DayCarousel>
     </div>
 
-    <p class="px-4 text-center text-xs text-slate-400">
+    <p class="px-4 text-center text-sm text-slate-600">
       <span class="md:hidden">Swipe left for older days</span>
       <span class="hidden md:inline">Use ← → keys or swipe to move between days</span>
     </p>

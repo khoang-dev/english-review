@@ -17,7 +17,7 @@ const segments = computed(() => splitPhrases(props.text, props.phrases))
 
 const markClass: Record<Variant, string> = {
   wrong: 'bg-rose-100 text-rose-700 line-through decoration-rose-400/70',
-  right: 'bg-emerald-100 font-medium text-emerald-800',
+  right: 'bg-emerald-100 font-bold text-emerald-800',
 }
 </script>
 

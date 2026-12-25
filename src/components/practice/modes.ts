@@ -1,0 +1,31 @@
+import type { Component } from 'vue'
+import {
+  CustomerServiceOutlined,
+  EditOutlined,
+  FormOutlined,
+  QuestionCircleOutlined,
+  RetweetOutlined,
+} from '@ant-design/icons-vue'
+import { speechSupported } from '@/composables/useSpeech'
+import type { ExerciseSet, PracticeTab } from '@/types/exercise'
+
+export interface PracticeMode {
+  tab: PracticeTab
+  label: string
+  /** For the switcher inside the practice drawer (five have to fit on a phone). */
+  shortLabel: string
+  icon: Component
+}
+
+const modes: PracticeMode[] = [
+  { tab: 'flashcards', label: 'Flashcards', shortLabel: 'Cards', icon: RetweetOutlined },
+  { tab: 'quiz', label: 'Quiz', shortLabel: 'Quiz', icon: QuestionCircleOutlined },
+  { tab: 'blanks', label: 'Fill blanks', shortLabel: 'Blanks', icon: FormOutlined },
+  { tab: 'rewrite', label: 'Rewrite', shortLabel: 'Rewrite', icon: EditOutlined },
+  { tab: 'dictation', label: 'Dictation', shortLabel: 'Listen', icon: CustomerServiceOutlined },
+]
+
+/** The kinds of practice `set` has something for (dictation also needs the browser's speech). */
+export function availableModes(set: ExerciseSet): PracticeMode[] {
+  return modes.filter(({ tab }) => set[tab].length > 0 && (tab !== 'dictation' || speechSupported))
+}

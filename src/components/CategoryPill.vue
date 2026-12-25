@@ -8,7 +8,7 @@ withDefaults(defineProps<{ category: CategoryKey; count?: number | null }>(), { 
 <template>
   <span
     :class="[
-      'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset',
+      'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap',
       categories[category].pill,
     ]"
   >

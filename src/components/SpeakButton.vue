@@ -13,9 +13,9 @@ const props = withDefaults(
     label?: string
     rate?: number
     size?: 'sm' | 'md'
-    tone?: 'indigo' | 'emerald' | 'white'
+    tone?: 'brand' | 'emerald' | 'white'
   }>(),
-  { label: 'Listen', rate: 0.95, size: 'md', tone: 'indigo' },
+  { label: 'Listen', rate: 0.95, size: 'md', tone: 'brand' },
 )
 
 const { supported, speaking, speak } = useSpeech()
@@ -24,8 +24,8 @@ const active = computed(() => speaking.value === spoken.value)
 
 const sizeClass = { sm: 'size-10 text-base', md: 'size-11 text-lg' }
 const toneClass = {
-  indigo: 'text-brand-600 hover:bg-brand-50 active:bg-brand-100',
-  emerald: 'text-emerald-600 hover:bg-emerald-100/70 active:bg-emerald-100',
+  brand: 'text-brand-600 hover:bg-brand-50 active:bg-brand-100',
+  emerald: 'text-emerald-700 hover:bg-emerald-100/70 active:bg-emerald-100',
   white: 'text-white hover:bg-white/15 active:bg-white/25',
 }
 </script>

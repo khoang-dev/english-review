@@ -1,27 +1,23 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { RetweetOutlined, SwapOutlined } from '@ant-design/icons-vue'
+import { CheckOutlined, RedoOutlined, RetweetOutlined } from '@ant-design/icons-vue'
 import { useProgress } from '@/composables/useProgress'
 import { shuffle } from '@/utils/text'
 import CategoryPill from '../CategoryPill.vue'
-import PracticeResult from './PracticeResult.vue'
-import ProgressHeader from './ProgressHeader.vue'
 import SpeakButton from '../SpeakButton.vue'
+import ExerciseShell from './ExerciseShell.vue'
+import ProgressHeader from './ProgressHeader.vue'
+import RoundResult from './RoundResult.vue'
+import { useRound } from './useRound'
 import type { Flashcard } from '@/types/exercise'
 
 const props = defineProps<{ cards: Flashcard[] }>()
 
 const { record } = useProgress()
+const round = useRound(props.cards)
+const { index, total, item: card, score, missed } = round
 
-const deck = ref<Flashcard[]>([...props.cards])
-const index = ref(0)
 const flipped = ref(false)
-// Ids answered "Got it" in this round
-const known = ref(new Set<string>())
-
-const card = computed(() => deck.value[index.value])
-const finished = computed(() => index.value >= deck.value.length)
-const learning = computed(() => deck.value.filter((c) => !known.value.has(c.id)))
 
 // The English side: a vocabulary card's word (front), a lesson card's correct phrase (back)
 const listenText = computed(() => {
@@ -33,96 +29,104 @@ const listenText = computed(() => {
 function answer(gotIt: boolean) {
   if (!card.value) return
   record(card.value.id, gotIt)
-  if (gotIt) known.value = new Set(known.value).add(card.value.id)
+  round.answer(gotIt)
   flipped.value = false
-  index.value++
+  round.next()
 }
 
 function restart(cards: Flashcard[]) {
-  deck.value = cards
-  index.value = 0
   flipped.value = false
-  known.value = new Set()
+  round.restart(cards)
 }
+
+const faceClass =
+  'flex min-h-72 flex-col gap-4 rounded-3xl p-5 backface-hidden [grid-area:1/1] sm:p-6'
 </script>
 
 <template>
-  <div class="flex flex-col gap-5">
-    <template v-if="card && !finished">
-      <ProgressHeader
-        :index="index"
-        :total="deck.length"
-        :done="known.size"
-        done-label="known"
-        label="Flashcards"
-      />
+  <ExerciseShell v-if="card">
+    <ProgressHeader :index="index" :total="total" :score="score" score-label="known" />
 
-      <!-- Tap to flip: both faces share one grid cell so the card takes the taller face's height -->
-      <button
-        type="button"
-        class="group perspective-[1200px] text-left"
-        :aria-label="flipped ? 'Show front' : 'Show answer'"
-        @click="flipped = !flipped"
+    <!-- Tap to flip: both faces share one grid cell so the card takes the taller face's height.
+         Keyed by card so the next one starts on its front instead of flipping back -->
+    <button
+      :key="index"
+      type="button"
+      class="perspective-[1200px]"
+      :aria-label="flipped ? `Answer: ${card.back}. Turn back` : `${card.front}. Show the answer`"
+      @click="flipped = !flipped"
+    >
+      <div
+        :class="[
+          'grid transition-transform duration-500 transform-3d motion-reduce:transition-none',
+          flipped && 'rotate-y-180',
+        ]"
       >
-        <div
-          :class="[
-            'grid transition-transform duration-500 transform-3d',
-            flipped && 'rotate-y-180',
-          ]"
-        >
-          <div
-            class="flex min-h-56 flex-col gap-3 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 backface-hidden [grid-area:1/1]"
-          >
-            <div class="flex items-center justify-between gap-2">
-              <CategoryPill v-if="card.category" :category="card.category" />
-              <span class="ml-auto text-xs font-medium text-slate-400">Front</span>
-            </div>
-            <p
-              class="my-auto text-center text-xl leading-snug font-semibold break-words text-slate-900"
-            >
-              {{ card.front }}
-            </p>
-            <p class="flex items-center justify-center gap-1.5 text-xs text-slate-400">
-              <RetweetOutlined /> Tap to flip
-            </p>
-          </div>
-
-          <div
-            class="flex min-h-56 rotate-y-180 flex-col gap-3 rounded-3xl bg-linear-to-br from-emerald-50 to-teal-50 p-5 shadow-sm ring-1 ring-emerald-200 backface-hidden [grid-area:1/1]"
-          >
-            <span class="ml-auto text-xs font-medium text-emerald-600">Answer</span>
-            <p
-              class="my-auto text-center text-xl leading-snug font-semibold break-words text-emerald-800"
-            >
-              {{ card.back }}
-            </p>
-            <p v-if="card.note" class="text-center text-sm leading-relaxed text-slate-600">
-              {{ card.note }}
-            </p>
-          </div>
+        <div :class="[faceClass, 'bg-brand-50']">
+          <CategoryPill v-if="card.category" :category="card.category" class="self-center" />
+          <p class="my-auto text-2xl leading-snug font-extrabold break-words text-slate-900">
+            {{ card.front }}
+          </p>
+          <p class="flex items-center justify-center gap-2 text-sm font-semibold text-brand-700">
+            <RetweetOutlined /> Tap to see the answer
+          </p>
         </div>
-      </button>
 
-      <div v-if="listenText" class="-my-2 flex items-center justify-center gap-1 text-sm">
-        <SpeakButton :text="listenText" label="Listen" />
-        <span class="text-slate-500">Listen</span>
+        <div :class="[faceClass, 'rotate-y-180 bg-emerald-50']">
+          <p class="text-sm font-bold text-emerald-700">Answer</p>
+          <p class="my-auto text-2xl leading-snug font-extrabold break-words text-emerald-900">
+            {{ card.back }}
+          </p>
+          <p v-if="card.note" class="text-sm leading-relaxed text-slate-700">{{ card.note }}</p>
+        </div>
       </div>
+    </button>
 
-      <div v-if="flipped" class="grid grid-cols-2 gap-2">
-        <a-button size="large" block danger @click="answer(false)">Still learning</a-button>
-        <a-button size="large" block type="primary" @click="answer(true)">Got it</a-button>
+    <div
+      v-if="listenText"
+      class="-my-2 flex items-center justify-center gap-1 text-sm font-semibold text-slate-600"
+    >
+      <SpeakButton :text="listenText" /> Listen
+    </div>
+
+    <template #actions>
+      <div v-if="flipped" class="flex flex-col gap-2">
+        <p class="text-center text-sm font-semibold text-slate-600">Did you know it?</p>
+        <div class="grid grid-cols-2 gap-2">
+          <a-button
+            size="large"
+            block
+            class="flex! items-center justify-center"
+            @click="answer(false)"
+          >
+            <template #icon><RedoOutlined /></template>
+            Not yet
+          </a-button>
+          <a-button
+            size="large"
+            block
+            type="primary"
+            class="flex! items-center justify-center"
+            @click="answer(true)"
+          >
+            <template #icon><CheckOutlined /></template>
+            Got it
+          </a-button>
+        </div>
       </div>
-      <a-button v-else size="large" block @click="flipped = true">Show answer</a-button>
+      <a-button v-else size="large" type="primary" block @click="flipped = true">
+        Show answer
+      </a-button>
     </template>
+  </ExerciseShell>
 
-    <PracticeResult v-else :score="known.size" :total="deck.length" noun="known">
-      <a-button v-if="learning.length" type="primary" size="large" @click="restart(learning)">
-        Review {{ learning.length }} still learning
-      </a-button>
-      <a-button size="large" @click="restart(shuffle(cards))">
-        <template #icon><SwapOutlined /></template>
-        Shuffle &amp; start over
-      </a-button>
-    </PracticeResult>
-  </div>
+  <RoundResult
+    v-else
+    :score="score"
+    :total="total"
+    :missed="missed.length"
+    noun="known"
+    @retry="restart(missed)"
+    @restart="restart(shuffle(cards))"
+  />
 </template>
