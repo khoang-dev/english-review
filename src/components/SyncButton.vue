@@ -16,7 +16,7 @@ const keyInput = ref(syncKey.value)
 
 const statusInfo: Record<SyncStatus, { label: string; text: string; dot: string }> = {
   off: { label: 'Sync is off', text: 'text-slate-500', dot: 'bg-slate-300' },
-  syncing: { label: 'Syncing…', text: 'text-indigo-600', dot: 'bg-indigo-500' },
+  syncing: { label: 'Syncing…', text: 'text-brand-600', dot: 'bg-brand-500' },
   synced: { label: 'Synced', text: 'text-green-600', dot: 'bg-green-500' },
   offline: {
     label: 'Offline — syncs when you are back online',

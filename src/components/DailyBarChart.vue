@@ -112,7 +112,7 @@ const readout = computed(() => {
       <svg
         :width="width"
         :height="HEIGHT"
-        class="block touch-pan-y rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+        class="block touch-pan-y rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
         role="img"
         tabindex="0"
         :aria-label="`${title}. Use left and right arrow keys to read each day.`"
@@ -167,7 +167,7 @@ const readout = computed(() => {
           <path
             v-if="point.value !== undefined && point.value !== 0"
             :d="barPath(i, point.value)"
-            :class="point.value < 0 ? 'fill-red-500' : 'fill-indigo-600'"
+            :class="point.value < 0 ? 'fill-red-500' : 'fill-brand-600'"
           />
         </template>
 

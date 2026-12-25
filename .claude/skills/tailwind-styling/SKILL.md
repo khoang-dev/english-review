@@ -31,6 +31,19 @@ Style everything with Tailwind utility classes in the template's `class` attribu
   (`@theme`, `@utility`, `@custom-variant`) — for design tokens or a reusable utility used in
   3+ places. Never plain CSS selectors there.
 
+## Design language
+
+Friendly and calm: white `rounded-3xl` cards without borders or shadows on a pale blue `canvas`,
+Nunito, one blue for actions, warm yellow for encouragement.
+
+- Colours: `brand-*` (actions, current item), `sun-*` (streaks, encouragement; dark text only),
+  `emerald` = right/done, `rose` = wrong, `amber` = needs attention, `slate` = text. Tokens live in
+  `src/assets/main.css`, mirrored for Ant Design in `src/theme.ts`.
+- Body text is at least `text-sm` and `slate-600` or darker. `text-xs` is only for short labels.
+- No gradients, no uppercase tracked headings, no nested bordered cards.
+- Reuse `src/components/ui/`: `AppCard`, `ProgressBar`, `SegmentedTabs`, `StatTile`. Split long
+  pages into parts with `SegmentedTabs` instead of one long scroll.
+
 ## Tailwind v4 specifics
 
 - No `tailwind.config.js`. Configure in CSS: `@theme { --color-brand: #1677ff; }` makes
@@ -51,8 +64,9 @@ Style everything with Tailwind utility classes in the template's `class` attribu
 
 CSS cascade layers decide who wins:
 
-- `ant-design-vue/dist/reset.css` is imported into Tailwind's `base` layer (see `main.css`), so
-  Tailwind utilities override the reset. Keep it that way.
+- `ant-design-vue/dist/reset.css` is imported into its own `antd-reset` layer below Tailwind's
+  `base` (see `main.css`), so preflight and utilities both override it. Keep it that way: inside
+  `base` its `p`/`h*` margins would win over preflight.
 - Ant Design **component** styles are CSS-in-JS and **unlayered**, so they beat Tailwind
   utilities on the same property. Consequences:
   - **Spacing between antd components:** use `flex flex-col gap-4` / `grid gap-4` on the parent,

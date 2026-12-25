@@ -1,3 +1,35 @@
+/* ant-design-vue's reset gets its own layer *below* Tailwind's preflight. In the same layer its
+   `p`/`h1` selectors beat preflight's `*`, and its default margins leak into our spacing. */
+@layer antd-reset, theme, base, components, utilities;
+@import 'ant-design-vue/dist/reset.css' layer(antd-reset);
 @import 'tailwindcss';
-/* Put ant-design-vue's reset in the base layer so Tailwind utilities can override it */
-@import 'ant-design-vue/dist/reset.css' layer(base);
+@import '@fontsource-variable/nunito';
+
+/* Design tokens. `brand` and the font are mirrored for Ant Design in src/theme.ts. */
+@theme {
+  --font-sans: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
+
+  /* Page background behind the white cards */
+  --color-canvas: #f3f7fd;
+
+  /* Main actions, links, the current item */
+  --color-brand-50: #eff5ff;
+  --color-brand-100: #dfeaff;
+  --color-brand-200: #c0d5ff;
+  --color-brand-300: #94b8ff;
+  --color-brand-400: #6493f8;
+  --color-brand-500: #4276ec;
+  --color-brand-600: #2f62d9;
+  --color-brand-700: #264fb3;
+  --color-brand-800: #21418c;
+  --color-brand-900: #1c3267;
+
+  /* Warm accent: streaks, encouragement, highlights. Never white text on it */
+  --color-sun-50: #fff9e6;
+  --color-sun-100: #fff0bf;
+  --color-sun-200: #ffe28a;
+  --color-sun-300: #ffd257;
+  --color-sun-400: #ffc02e;
+  --color-sun-700: #8f5c00;
+  --color-sun-900: #4d3200;
+}

@@ -70,10 +70,10 @@ const stats = computed<{ label: string; value: number; suffix?: string }[]>(() =
   <article class="flex flex-col gap-6">
     <!-- Hero: what the lesson is, its numbers, the overview and the ways to practise -->
     <div
-      class="flex flex-col gap-3 rounded-3xl bg-linear-to-br from-indigo-600 to-violet-600 p-4 text-white shadow-lg shadow-indigo-600/20 sm:p-5"
+      class="flex flex-col gap-3 rounded-3xl bg-linear-to-br from-brand-600 to-violet-600 p-4 text-white shadow-lg shadow-brand-600/20 sm:p-5"
     >
       <div>
-        <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-indigo-100">
+        <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-brand-100">
           <span
             v-if="dayNumber"
             class="rounded-full bg-white/15 px-2 py-0.5 font-semibold text-white"
@@ -93,13 +93,13 @@ const stats = computed<{ label: string; value: number; suffix?: string }[]>(() =
         >
           <dd class="font-bold">
             {{ stat.value
-            }}<span v-if="stat.suffix" class="font-medium text-indigo-200">{{ stat.suffix }}</span>
+            }}<span v-if="stat.suffix" class="font-medium text-brand-200">{{ stat.suffix }}</span>
           </dd>
-          <dt class="text-indigo-100">{{ stat.label.toLowerCase() }}</dt>
+          <dt class="text-brand-100">{{ stat.label.toLowerCase() }}</dt>
         </div>
       </dl>
 
-      <p class="text-sm leading-relaxed text-indigo-50">{{ lesson.overview }}</p>
+      <p class="text-sm leading-relaxed text-brand-50">{{ lesson.overview }}</p>
 
       <div class="grid grid-cols-3 gap-2 sm:grid-cols-5">
         <button
@@ -107,12 +107,12 @@ const stats = computed<{ label: string; value: number; suffix?: string }[]>(() =
           :key="mode.tab"
           type="button"
           :disabled="!exercises[mode.tab].length"
-          class="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl bg-white px-1 text-xs font-semibold text-indigo-700 shadow-sm transition-colors hover:bg-indigo-50 active:bg-indigo-100 disabled:opacity-50"
+          class="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl bg-white px-1 text-xs font-semibold text-brand-700 shadow-sm transition-colors hover:bg-brand-50 active:bg-brand-100 disabled:opacity-50"
           @click="emit('practice', exercises, mode.tab)"
         >
           <component :is="mode.icon" class="text-lg" />
           <span class="max-w-full truncate">{{ mode.label }}</span>
-          <span class="text-[11px] font-medium text-indigo-400">{{
+          <span class="text-[11px] font-medium text-brand-400">{{
             exercises[mode.tab].length
           }}</span>
         </button>
@@ -168,7 +168,7 @@ const stats = computed<{ label: string; value: number; suffix?: string }[]>(() =
         </h3>
         <button
           type="button"
-          class="h-11 rounded-lg px-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50"
+          class="h-11 rounded-lg px-2 text-sm font-medium text-brand-600 hover:bg-brand-50"
           @click="toggleAll"
         >
           {{ allOpen ? 'Hide all' : 'Show all corrections' }}

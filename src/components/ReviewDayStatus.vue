@@ -18,7 +18,7 @@ const { setReviewed } = useProgress()
       'flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold ring-1 transition-colors ring-inset',
       info.status === 'done'
         ? 'bg-emerald-500 text-white ring-emerald-500 active:bg-emerald-600'
-        : 'bg-white text-indigo-700 ring-indigo-200 active:bg-indigo-50',
+        : 'bg-white text-brand-700 ring-brand-200 active:bg-brand-50',
     ]"
     @click="setReviewed(info.date, info.status !== 'done')"
   >

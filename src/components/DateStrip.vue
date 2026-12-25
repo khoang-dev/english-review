@@ -48,7 +48,7 @@ onMounted(() => centerActiveChip('instant'))
         <button
           v-if="active !== today"
           type="button"
-          class="hidden h-11 rounded-lg px-3 text-sm font-medium text-indigo-600 hover:bg-indigo-50 sm:block"
+          class="hidden h-11 rounded-lg px-3 text-sm font-medium text-brand-600 hover:bg-brand-50 sm:block"
           @click="active = today"
         >
           Today
@@ -90,7 +90,7 @@ onMounted(() => centerActiveChip('instant'))
         :class="[
           'relative flex h-14 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl text-center transition-colors',
           day === active
-            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25'
+            ? 'bg-brand-600 text-white shadow-md shadow-brand-600/25'
             : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100',
         ]"
         @click="active = day"
@@ -98,7 +98,7 @@ onMounted(() => centerActiveChip('instant'))
         <span
           :class="[
             'text-[10px] font-medium uppercase',
-            day === active ? 'text-indigo-100' : 'text-slate-400',
+            day === active ? 'text-brand-100' : 'text-slate-400',
           ]"
         >
           {{ day === today ? 'Today' : weekdayShort(day) }}
@@ -119,7 +119,7 @@ onMounted(() => centerActiveChip('instant'))
                 ? 'bg-white'
                 : statuses?.get(day) === 'started'
                   ? 'bg-amber-500'
-                  : 'bg-indigo-500',
+                  : 'bg-brand-500',
           ]"
         />
       </button>

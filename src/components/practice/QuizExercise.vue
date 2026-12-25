@@ -66,7 +66,7 @@ function restart(questions: QuizQuestion[]) {
 
 function optionClass(i: number, correct: boolean): string {
   if (selected.value === null) {
-    return 'bg-white text-slate-800 ring-slate-200 hover:bg-slate-50 active:bg-indigo-50'
+    return 'bg-white text-slate-800 ring-slate-200 hover:bg-slate-50 active:bg-brand-50'
   }
   if (correct) return 'bg-emerald-50 text-emerald-900 ring-emerald-400'
   if (i === selected.value) return 'bg-rose-50 text-rose-900 ring-rose-400'

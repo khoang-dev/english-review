@@ -103,7 +103,7 @@ const tasks = computed<Task[]>(() => [
   {
     key: 'day',
     icon: CalendarOutlined,
-    iconClass: 'bg-indigo-50 text-indigo-600',
+    iconClass: 'bg-brand-50 text-brand-600',
     title: nextDay.value
       ? `Daily review · ${dayLabel(nextDay.value.date)}`
       : 'Daily review up to date',
@@ -171,8 +171,8 @@ const doneCount = computed(() => tasks.value.filter((task) => task.done).length)
             :class="[
               'flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-semibold transition-colors',
               dueCount
-                ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:bg-indigo-200'
-                : 'bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800',
+                ? 'bg-brand-50 text-brand-700 hover:bg-brand-100 active:bg-brand-200'
+                : 'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800',
             ]"
           >
             Continue with {{ dayLabel(nextDay.date) }} <RightOutlined class="text-xs" />

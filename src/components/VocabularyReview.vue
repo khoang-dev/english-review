@@ -102,7 +102,7 @@ function reveal(word: string) {
       <h3 class="text-xs font-semibold tracking-wider text-slate-500 uppercase">New words</h3>
       <button
         type="button"
-        class="inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50"
+        class="inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-brand-600 hover:bg-brand-50"
         @click="toggleHide"
       >
         <component :is="hideMeanings ? EyeOutlined : EyeInvisibleOutlined" />

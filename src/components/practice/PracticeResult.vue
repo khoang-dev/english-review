@@ -18,7 +18,7 @@ const message = computed(() => {
     <span
       :class="[
         'grid size-16 place-items-center rounded-2xl text-3xl',
-        perfect ? 'bg-amber-50 text-amber-500' : 'bg-indigo-50 text-indigo-500',
+        perfect ? 'bg-amber-50 text-amber-500' : 'bg-brand-50 text-brand-500',
       ]"
     >
       <TrophyFilled v-if="perfect" />

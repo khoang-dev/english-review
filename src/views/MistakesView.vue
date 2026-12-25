@@ -88,7 +88,7 @@ const filterClass = (active: boolean) =>
       <div
         v-for="rule in group.rules"
         :key="rule.title"
-        class="flex flex-col gap-2 rounded-2xl bg-indigo-50/60 p-4 ring-1 ring-indigo-100"
+        class="flex flex-col gap-2 rounded-2xl bg-brand-50/60 p-4 ring-1 ring-brand-100"
       >
         <h2 class="font-semibold text-slate-900">{{ rule.title }}</h2>
         <p class="text-sm leading-relaxed text-slate-600">{{ rule.rule }}</p>

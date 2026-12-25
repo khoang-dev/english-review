@@ -19,7 +19,7 @@ const today = todayKey()
 
 const cellClass: Record<CellState, string> = {
   practised: 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/30 active:bg-emerald-600',
-  lesson: 'bg-indigo-100 text-indigo-800 active:bg-indigo-200',
+  lesson: 'bg-brand-100 text-brand-800 active:bg-brand-200',
   missed: 'bg-white text-slate-500 ring-1 ring-slate-200 ring-inset active:bg-slate-100',
   future: 'border border-dashed border-slate-200 text-slate-300',
 }
@@ -118,7 +118,7 @@ const legend: { state: CellState; label: string }[] = [
             :class="[
               'relative flex aspect-square flex-col items-center justify-center rounded-xl transition-colors',
               cellClass[cell.state],
-              cell.isToday && 'ring-2 ring-indigo-600 ring-offset-2',
+              cell.isToday && 'ring-2 ring-brand-600 ring-offset-2',
             ]"
             :aria-label="formatLongDate(cell.day)"
             :title="formatLongDate(cell.day)"

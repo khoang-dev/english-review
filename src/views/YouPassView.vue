@@ -12,7 +12,7 @@ const URL = 'https://youpass.vn/'
         :href="URL"
         target="_blank"
         rel="noopener noreferrer"
-        class="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-indigo-600 hover:bg-indigo-50 active:bg-indigo-100"
+        class="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-brand-600 hover:bg-brand-50 active:bg-brand-100"
       >
         Open in new tab <ExportOutlined />
       </a>

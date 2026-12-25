@@ -58,13 +58,13 @@ const allExercises = computed(() => mergeExercises(lessons.map(getExercises)))
     <div class="flex flex-col gap-4">
       <!-- Plan hero: where you are in the Oct–Dec round -->
       <section
-        class="flex flex-col gap-3 rounded-3xl bg-linear-to-br from-indigo-600 to-violet-600 p-4 text-white shadow-lg shadow-indigo-600/20 sm:p-5"
+        class="flex flex-col gap-3 rounded-3xl bg-linear-to-br from-brand-600 to-violet-600 p-4 text-white shadow-lg shadow-brand-600/20 sm:p-5"
       >
         <div class="flex items-baseline justify-between gap-3">
           <h1 class="text-2xl font-bold tracking-tight">
-            Day {{ elapsed }} <span class="text-indigo-200">of {{ PLAN_LENGTH }}</span>
+            Day {{ elapsed }} <span class="text-brand-200">of {{ PLAN_LENGTH }}</span>
           </h1>
-          <span class="text-sm text-indigo-100">
+          <span class="text-sm text-brand-100">
             {{ formatShortDate(PLAN_START) }} – {{ formatShortDate(PLAN_END) }}
           </span>
         </div>
@@ -83,7 +83,7 @@ const allExercises = computed(() => mergeExercises(lessons.map(getExercises)))
             :key="stat.label"
             class="rounded-2xl bg-white/12 px-3 py-2 ring-1 ring-white/15"
           >
-            <dt class="flex items-center gap-1 text-xs text-indigo-100">
+            <dt class="flex items-center gap-1 text-xs text-brand-100">
               <component :is="stat.icon" class="text-[11px]" /> {{ stat.label }}
             </dt>
             <dd class="text-lg font-bold">{{ stat.value }}</dd>

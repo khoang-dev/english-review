@@ -40,10 +40,7 @@ const percent = computed(() =>
 
     <div class="h-1.5 overflow-hidden rounded-full bg-slate-200/70">
       <div
-        :class="[
-          'h-full rounded-full',
-          info.status === 'done' ? 'bg-emerald-500' : 'bg-indigo-500',
-        ]"
+        :class="['h-full rounded-full', info.status === 'done' ? 'bg-emerald-500' : 'bg-brand-500']"
         :style="{ width: `${percent}%` }"
       />
     </div>

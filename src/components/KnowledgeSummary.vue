@@ -130,7 +130,7 @@ const phrases = computed(() => toReview.value.flashcards.slice(0, props.compact 
         </p>
       </div>
       <div class="flex shrink-0 flex-col items-end">
-        <span class="text-2xl font-bold text-indigo-600">{{ mastery }}%</span>
+        <span class="text-2xl font-bold text-brand-600">{{ mastery }}%</span>
         <span class="text-xs text-slate-400">mastered</span>
       </div>
     </div>
@@ -169,7 +169,7 @@ const phrases = computed(() => toReview.value.flashcards.slice(0, props.compact 
         <div
           v-for="rule in rules"
           :key="rule.title"
-          class="flex flex-col gap-1.5 rounded-2xl bg-indigo-50/60 p-3 ring-1 ring-indigo-100"
+          class="flex flex-col gap-1.5 rounded-2xl bg-brand-50/60 p-3 ring-1 ring-brand-100"
         >
           <CategoryPill :category="rule.category" class="self-start" />
           <p class="text-sm font-semibold text-slate-900">{{ rule.title }}</p>

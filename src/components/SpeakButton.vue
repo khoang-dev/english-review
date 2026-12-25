@@ -24,7 +24,7 @@ const active = computed(() => speaking.value === spoken.value)
 
 const sizeClass = { sm: 'size-10 text-base', md: 'size-11 text-lg' }
 const toneClass = {
-  indigo: 'text-indigo-600 hover:bg-indigo-50 active:bg-indigo-100',
+  indigo: 'text-brand-600 hover:bg-brand-50 active:bg-brand-100',
   emerald: 'text-emerald-600 hover:bg-emerald-100/70 active:bg-emerald-100',
   white: 'text-white hover:bg-white/15 active:bg-white/25',
 }
@@ -39,7 +39,7 @@ const toneClass = {
     :class="[
       'inline-grid shrink-0 place-items-center rounded-full transition-colors',
       sizeClass[size],
-      active ? 'bg-indigo-600 text-white' : toneClass[tone],
+      active ? 'bg-brand-600 text-white' : toneClass[tone],
     ]"
     @click.stop="speak(spoken, rate)"
   >

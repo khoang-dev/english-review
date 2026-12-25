@@ -150,7 +150,7 @@ const paceStats = computed(() => [
       </a-button>
       <span
         v-else
-        class="grid size-12 shrink-0 place-items-center rounded-2xl bg-indigo-50 text-xl text-indigo-600"
+        class="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-50 text-xl text-brand-600"
       >
         <ReadOutlined />
       </span>
@@ -159,9 +159,9 @@ const paceStats = computed(() => [
     <!-- Width is a runtime percentage → dynamic :style is the documented exception -->
     <div class="flex items-center gap-3">
       <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-        <div class="h-full rounded-full bg-indigo-600" :style="{ width: `${overall.percent}%` }" />
+        <div class="h-full rounded-full bg-brand-600" :style="{ width: `${overall.percent}%` }" />
       </div>
-      <span class="text-sm font-semibold text-indigo-600">{{ overall.percent }}%</span>
+      <span class="text-sm font-semibold text-brand-600">{{ overall.percent }}%</span>
     </div>
 
     <!-- Pace needed to finish everything by the deadline -->
