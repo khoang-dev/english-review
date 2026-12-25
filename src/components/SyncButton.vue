@@ -15,16 +15,16 @@ const open = ref(false)
 const keyInput = ref(syncKey.value)
 
 const statusInfo: Record<SyncStatus, { label: string; text: string; dot: string }> = {
-  off: { label: 'Sync is off', text: 'text-slate-500', dot: 'bg-slate-300' },
-  syncing: { label: 'Syncing…', text: 'text-brand-600', dot: 'bg-brand-500' },
-  synced: { label: 'Synced', text: 'text-green-600', dot: 'bg-green-500' },
+  off: { label: 'Sync is off', text: 'text-slate-600', dot: 'bg-slate-400' },
+  syncing: { label: 'Syncing…', text: 'text-brand-700', dot: 'bg-brand-500' },
+  synced: { label: 'Synced', text: 'text-emerald-700', dot: 'bg-emerald-500' },
   offline: {
-    label: 'Offline — syncs when you are back online',
-    text: 'text-amber-600',
+    label: 'Offline. Syncs when you are back online',
+    text: 'text-amber-800',
     dot: 'bg-amber-500',
   },
-  unauthorized: { label: 'Wrong sync key', text: 'text-red-600', dot: 'bg-red-500' },
-  error: { label: 'Sync failed — try again later', text: 'text-red-600', dot: 'bg-red-500' },
+  unauthorized: { label: 'Wrong sync key', text: 'text-rose-700', dot: 'bg-rose-500' },
+  error: { label: 'Sync failed. Try again later', text: 'text-rose-700', dot: 'bg-rose-500' },
 }
 
 const info = computed(() => statusInfo[status.value])
@@ -78,12 +78,12 @@ function disconnect() {
     type="button"
     :aria-label="`Progress sync: ${info.label}`"
     :title="info.label"
-    class="relative grid size-11 place-items-center rounded-lg text-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200"
+    class="relative grid size-11 place-items-center rounded-full text-lg text-slate-600 transition-colors hover:bg-white hover:text-slate-900 active:bg-brand-100"
     @click="openDrawer"
   >
     <CloudSyncOutlined v-if="status === 'syncing'" />
     <CloudOutlined v-else />
-    <span :class="['absolute top-2.5 right-2 size-2 rounded-full ring-2 ring-white', info.dot]" />
+    <span :class="['absolute top-2.5 right-2 size-2 rounded-full ring-2 ring-canvas', info.dot]" />
   </button>
 
   <a-drawer
@@ -101,7 +101,7 @@ function disconnect() {
       </p>
 
       <form class="flex flex-col gap-3" @submit.prevent="save">
-        <label for="sync-key" class="text-sm font-medium text-slate-700">Sync key</label>
+        <label for="sync-key" class="text-sm font-bold text-slate-700">Sync key</label>
         <a-input-password
           id="sync-key"
           v-model:value="keyInput"
@@ -115,15 +115,15 @@ function disconnect() {
         </a-button>
       </form>
 
-      <div class="flex min-h-11 flex-wrap items-center justify-between gap-2">
-        <span :class="['flex items-center gap-2 text-sm font-medium', info.text]">
-          <span :class="['size-2 rounded-full', info.dot]" />
+      <div class="flex flex-col gap-3 rounded-2xl bg-canvas p-4">
+        <span :class="['flex items-center gap-2 text-sm font-bold', info.text]">
+          <span :class="['size-2.5 shrink-0 rounded-full', info.dot]" />
           {{ info.label }}
-          <span v-if="status === 'synced' && lastSynced" class="font-normal text-slate-500">
+          <span v-if="status === 'synced' && lastSynced" class="font-medium text-slate-600">
             at {{ lastSynced }}
           </span>
         </span>
-        <div v-if="syncKey" class="flex gap-2">
+        <div v-if="syncKey" class="grid grid-cols-2 gap-2">
           <a-button size="large" :loading="status === 'syncing'" @click="syncNow">
             Sync now
           </a-button>
@@ -131,7 +131,7 @@ function disconnect() {
         </div>
       </div>
 
-      <div v-if="syncKey" class="flex flex-col gap-2 border-t border-slate-100 pt-4">
+      <div v-if="syncKey" class="flex flex-col gap-3 pt-2">
         <p class="text-sm text-slate-600">
           Course progress and the lessons and words added in the app are kept only on the server.
           Download a copy now and then.

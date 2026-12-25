@@ -1,15 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import type { Component } from 'vue'
+import { computed } from 'vue'
 import { message } from 'ant-design-vue'
-import {
-  CalendarOutlined,
-  CheckCircleFilled,
-  DownOutlined,
-  HistoryOutlined,
-  ReadOutlined,
-  RightOutlined,
-} from '@ant-design/icons-vue'
 import { lessons } from '@/data/lessons'
 import { getVocabExercises, vocabulary } from '@/data/vocabulary'
 import { exerciseCount, filterExercises, getExercises, mergeExercises } from '@/data/exercises'
@@ -17,14 +8,18 @@ import { nextPart } from '@/data/courses'
 import { useProgress } from '@/composables/useProgress'
 import { useReviewDays } from '@/composables/useReviewDays'
 import { partKey, useCourses } from '@/composables/useCourses'
-import { reviewRoute } from '@/router/tabs'
-import { addDays, formatShortDate, relativeDayLabel, todayKey } from '@/utils/date'
+import { addDays, todayKey } from '@/utils/date'
 import { dueDate } from '@/utils/srs'
+import AppCard from '@/components/ui/AppCard.vue'
+import ReviewBacklog from '@/components/plan/ReviewBacklog.vue'
+import TodayTask from '@/components/plan/TodayTask.vue'
+import { dayLabel, dayRoute } from '@/components/plan/dayLabel'
 import type { ExerciseSet } from '@/types/exercise'
 
 /**
  * What to do today, in one place: the spaced-repetition items due, the next daily-review day not
- * reviewed yet, and the next course part.
+ * reviewed yet, and the next course part. The first step not done yet is the current one and
+ * gets the only primary button.
  */
 const emit = defineEmits<{ practice: [title: string, set: ExerciseSet] }>()
 
@@ -54,12 +49,6 @@ const reviewedCount = computed(() => pastDays.value.filter((d) => d.status === '
 // Oldest first: work through the backlog in order
 const todo = computed(() => pastDays.value.filter((d) => d.status !== 'done'))
 const nextDay = computed(() => todo.value[0])
-const showBacklog = ref(false)
-
-function dayLabel(date: string) {
-  const relative = relativeDayLabel(date)
-  return ['Today', 'Yesterday'].includes(relative) ? relative : formatShortDate(date)
-}
 
 /* ---------- 3. Course ---------- */
 const next = computed(() => nextPart(courses.courses))
@@ -76,146 +65,108 @@ async function markNextDone() {
   }
 }
 
-interface Task {
-  key: string
-  icon: Component
-  iconClass: string
-  title: string
-  detail: string
-  done: boolean
-}
+/* ---------- The checklist ---------- */
+type StepKey = 'due' | 'day' | 'course'
 
-const tasks = computed<Task[]>(() => [
-  {
-    key: 'due',
-    icon: HistoryOutlined,
-    iconClass: 'bg-amber-50 text-amber-600',
-    title: dueCount.value
-      ? `Review ${dueCount.value} ${dueCount.value === 1 ? 'item' : 'items'} due`
-      : 'Nothing due to review',
-    detail: dueCount.value
-      ? 'Wrong answers come back tomorrow, right ones later and later.'
-      : dueTomorrow.value > 0
-        ? `${dueTomorrow.value} due tomorrow.`
-        : 'Practised items come back here when they are due.',
-    done: !dueCount.value,
-  },
-  {
-    key: 'day',
-    icon: CalendarOutlined,
-    iconClass: 'bg-brand-50 text-brand-600',
-    title: nextDay.value
-      ? `Daily review · ${dayLabel(nextDay.value.date)}`
-      : 'Daily review up to date',
-    detail: nextDay.value
-      ? `${nextDay.value.practised}/${nextDay.value.total} exercises practised · ${reviewedCount.value} of ${pastDays.value.length} days reviewed`
-      : `All ${pastDays.value.length} days reviewed.`,
-    done: !nextDay.value,
-  },
-  {
-    key: 'course',
-    icon: ReadOutlined,
-    iconClass: 'bg-emerald-50 text-emerald-600',
-    title: next.value ? 'Next course part' : 'All course parts done',
-    detail: next.value?.label ?? '🎉',
-    done: !next.value,
-  },
-])
+const steps = computed(() => {
+  const list: { key: StepKey; title: string; detail: string; done: boolean }[] = [
+    {
+      key: 'due',
+      title: dueCount.value
+        ? `Review ${dueCount.value} ${dueCount.value === 1 ? 'item' : 'items'} due`
+        : 'Nothing due to review',
+      detail: dueCount.value
+        ? 'Wrong answers come back tomorrow, right ones later and later.'
+        : dueTomorrow.value > 0
+          ? `${dueTomorrow.value} due tomorrow.`
+          : 'Practised items come back here when they are due.',
+      done: !dueCount.value,
+    },
+    {
+      key: 'day',
+      title: nextDay.value
+        ? `Daily review: ${dayLabel(nextDay.value.date)}`
+        : 'Daily review up to date',
+      detail: nextDay.value
+        ? `${nextDay.value.practised} of ${nextDay.value.total} exercises practised. ${reviewedCount.value} of ${pastDays.value.length} days reviewed.`
+        : `All ${pastDays.value.length} days reviewed.`,
+      done: !nextDay.value,
+    },
+    {
+      key: 'course',
+      title: next.value ? 'Next course part' : 'All course parts done',
+      detail: next.value?.label ?? 'You finished the whole course. Well done!',
+      done: !next.value,
+    },
+  ]
+  const current = list.find((step) => !step.done)
+  return list.map((step) => ({
+    ...step,
+    state: step.done
+      ? ('done' as const)
+      : step === current
+        ? ('current' as const)
+        : ('later' as const),
+  }))
+})
 
-const doneCount = computed(() => tasks.value.filter((task) => task.done).length)
+const doneCount = computed(() => steps.value.filter((step) => step.done).length)
 </script>
 
 <template>
-  <section
-    class="flex flex-col gap-1 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5"
-  >
-    <div class="flex items-baseline justify-between gap-2 pb-2">
-      <h2 class="text-lg font-bold text-slate-900">Today</h2>
-      <span class="text-xs font-medium text-slate-500">{{ doneCount }}/3 done</span>
-    </div>
+  <AppCard title="Today">
+    <template #action>
+      <span class="text-sm font-bold text-slate-600">{{ doneCount }} of 3 done</span>
+    </template>
 
-    <ul class="flex flex-col divide-y divide-slate-100">
-      <li v-for="task in tasks" :key="task.key" class="flex flex-col gap-3 py-3">
-        <div class="flex items-start gap-3">
-          <span
-            :class="[
-              'grid size-10 shrink-0 place-items-center rounded-xl text-lg',
-              task.done ? 'bg-emerald-50 text-emerald-500' : task.iconClass,
-            ]"
+    <ol class="-mx-1 flex flex-col gap-1 sm:-mx-2">
+      <TodayTask
+        v-for="(step, i) in steps"
+        :key="step.key"
+        :step="i + 1"
+        :title="step.title"
+        :detail="step.detail"
+        :state="step.state"
+      >
+        <template v-if="!step.done && (step.key !== 'course' || canEdit)" #action>
+          <a-button
+            v-if="step.key === 'due'"
+            type="primary"
+            size="large"
+            block
+            @click="emit('practice', 'Review today', due)"
           >
-            <CheckCircleFilled v-if="task.done" />
-            <component :is="task.icon" v-else />
-          </span>
-          <div class="min-w-0 flex-1">
-            <p :class="['font-semibold', task.done ? 'text-slate-500' : 'text-slate-900']">
-              {{ task.title }}
-            </p>
-            <p class="text-sm break-words text-slate-500">{{ task.detail }}</p>
-          </div>
-        </div>
-
-        <!-- Actions, full width under the text so they're easy to hit on a phone -->
-        <a-button
-          v-if="task.key === 'due' && dueCount"
-          type="primary"
-          size="large"
-          block
-          @click="emit('practice', 'Review today', due)"
-        >
-          Start review
-        </a-button>
-
-        <template v-if="task.key === 'day' && nextDay">
+            Start review
+          </a-button>
           <RouterLink
-            :to="reviewRoute(nextDay.date === today ? undefined : nextDay.date)"
+            v-else-if="step.key === 'day' && nextDay"
+            :to="dayRoute(nextDay.date)"
             :class="[
-              'flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-semibold transition-colors',
-              dueCount
-                ? 'bg-brand-50 text-brand-700 hover:bg-brand-100 active:bg-brand-200'
-                : 'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800',
+              'flex h-12 items-center justify-center rounded-xl px-4 transition-colors',
+              step.state === 'current'
+                ? 'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800'
+                : 'border border-slate-300 bg-white text-slate-800 hover:border-brand-500 hover:text-brand-600 active:bg-brand-50',
             ]"
           >
-            Continue with {{ dayLabel(nextDay.date) }} <RightOutlined class="text-xs" />
+            {{ step.state === 'current' ? `Review ${dayLabel(nextDay.date)}` : 'Open' }}
           </RouterLink>
-          <button
-            v-if="todo.length > 1"
-            type="button"
-            class="-mt-1 flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-700"
-            :aria-expanded="showBacklog"
-            @click="showBacklog = !showBacklog"
+          <a-button
+            v-else
+            :type="step.state === 'current' ? 'primary' : 'default'"
+            size="large"
+            block
+            :loading="markingNext"
+            @click="markNextDone"
           >
-            {{ showBacklog ? 'Hide' : 'Show' }} all {{ todo.length }} days not reviewed
-            <DownOutlined :class="['text-xs transition-transform', showBacklog && 'rotate-180']" />
-          </button>
-          <div v-if="showBacklog" class="flex flex-wrap gap-2">
-            <RouterLink
-              v-for="day in todo"
-              :key="day.date"
-              :to="reviewRoute(day.date === today ? undefined : day.date)"
-              :class="[
-                'flex min-h-11 flex-col items-center justify-center rounded-xl px-3 text-sm font-semibold ring-1 ring-inset',
-                day.status === 'started'
-                  ? 'bg-amber-50 text-amber-800 ring-amber-200 active:bg-amber-100'
-                  : 'bg-white text-slate-700 ring-slate-200 active:bg-slate-100',
-              ]"
-            >
-              {{ dayLabel(day.date) }}
-              <span class="text-[11px] font-normal opacity-80">
-                {{ day.practised }}/{{ day.total }}
-              </span>
-            </RouterLink>
-          </div>
-        </template>
-
-        <template v-if="task.key === 'course' && next">
-          <a-button v-if="canEdit" size="large" block :loading="markingNext" @click="markNextDone">
             Mark done
           </a-button>
-          <p v-else class="text-xs text-slate-500">
-            Enter the sync key (cloud button) to tick parts here.
-          </p>
         </template>
-      </li>
-    </ul>
-  </section>
+
+        <ReviewBacklog v-if="step.key === 'day' && todo.length > 1" :days="todo" />
+        <p v-if="step.key === 'course' && next && !canEdit" class="ps-12 text-sm text-slate-600">
+          Enter the sync key (cloud button) to tick parts here.
+        </p>
+      </TodayTask>
+    </ol>
+  </AppCard>
 </template>

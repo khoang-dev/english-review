@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
-import { CheckOutlined } from '@ant-design/icons-vue'
+import { CheckCircleFilled, CheckOutlined } from '@ant-design/icons-vue'
 import { findPart, partLabel } from '@/data/courses'
 import { partKey, useCourses } from '@/composables/useCourses'
 import { MAX_NOTE, MAX_SCORE, needsRedo } from '@/utils/courseState'
@@ -48,14 +48,6 @@ const levels = [
   { value: 5, label: 'Easy' },
 ]
 
-const levelClass: Record<number, string> = {
-  1: 'bg-red-500 text-white',
-  2: 'bg-amber-500 text-white',
-  3: 'bg-slate-600 text-white',
-  4: 'bg-emerald-500 text-white',
-  5: 'bg-emerald-600 text-white',
-}
-
 async function toggleDone() {
   if (!props.id || !part.value) return
   try {
@@ -83,22 +75,17 @@ async function save() {
 </script>
 
 <template>
-  <a-modal
-    :open="open"
-    :title="id ? partLabel(id) : ''"
-    :footer="null"
-    centered
-    @cancel="open = false"
-  >
+  <a-modal :open="open" :footer="null" centered @cancel="open = false">
+    <template #title>
+      <span class="block pe-6 text-lg font-extrabold">{{ id ? partLabel(id) : '' }}</span>
+    </template>
     <div v-if="part" class="flex flex-col gap-4 pt-2">
-      <a-alert
-        v-if="!canEdit"
-        type="info"
-        show-icon
-        message="Enter the sync key (cloud button) to change parts and notes."
-      />
+      <p v-if="!canEdit" class="rounded-2xl bg-brand-50 p-3 text-sm text-brand-900">
+        Enter the sync key (cloud button) to change parts and notes.
+      </p>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-sm text-slate-600">
+        <span class="flex items-center gap-2 font-bold text-slate-700">
+          <CheckCircleFilled v-if="part.completed" class="text-emerald-600!" />
           <template v-if="part.completed">
             Done<template v-if="part.doneOn"> on {{ formatLongDate(part.doneOn) }}</template>
           </template>
@@ -116,26 +103,23 @@ async function save() {
         </a-button>
       </div>
 
-      <p
-        v-if="needsRedo(part)"
-        class="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200"
-      >
-        On your "To redo" list — do it again, then update the score or confidence.
+      <p v-if="needsRedo(part)" class="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">
+        On your "To redo" list. Do it again, then update the score or confidence.
       </p>
 
-      <label class="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+      <label class="flex flex-col gap-1.5 text-sm font-bold text-slate-700">
         Score (optional)
         <a-input
           v-model:value="score"
           size="large"
           :maxlength="MAX_SCORE"
           placeholder="e.g. 7/10, 80%, band 6"
-          class="text-base!"
+          class="text-base! font-normal"
         />
       </label>
 
       <div class="flex flex-col gap-1.5">
-        <span class="text-sm font-medium text-slate-700">How confident are you?</span>
+        <span class="text-sm font-bold text-slate-700">How confident are you?</span>
         <div class="grid grid-cols-5 gap-1.5" role="group" aria-label="Confidence">
           <button
             v-for="level in levels"
@@ -143,10 +127,10 @@ async function save() {
             type="button"
             :aria-pressed="confidence === level.value"
             :class="[
-              'flex min-h-11 flex-col items-center justify-center rounded-xl text-xs font-semibold transition-colors',
+              'flex min-h-14 flex-col items-center justify-center rounded-2xl text-xs font-bold transition-colors',
               confidence === level.value
-                ? levelClass[level.value]
-                : 'bg-slate-50 text-slate-600 ring-1 ring-slate-200 ring-inset active:bg-slate-100',
+                ? 'bg-brand-600 text-white'
+                : 'bg-canvas text-slate-700 hover:bg-brand-100 active:bg-brand-100',
             ]"
             @click="confidence = confidence === level.value ? null : level.value"
           >
@@ -156,14 +140,14 @@ async function save() {
         </div>
       </div>
 
-      <label class="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+      <label class="flex flex-col gap-1.5 text-sm font-bold text-slate-700">
         Notes (optional)
         <a-textarea
           v-model:value="note"
           :auto-size="{ minRows: 3, maxRows: 10 }"
           :maxlength="MAX_NOTE"
           placeholder="Question types you got wrong, tips, words to look up…"
-          class="text-base!"
+          class="text-base! font-normal"
         />
       </label>
 

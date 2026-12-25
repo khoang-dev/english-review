@@ -11,7 +11,7 @@ const props = defineProps<{
 }>()
 
 const HEIGHT = 180
-const PAD = { top: 16, right: 8, bottom: 24, left: 40 }
+const PAD = { top: 16, right: 8, bottom: 24, left: 44 }
 
 const box = ref<HTMLDivElement>()
 const width = ref(320)
@@ -102,9 +102,9 @@ const readout = computed(() => {
 <template>
   <div class="flex flex-col gap-2">
     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <span class="text-sm font-semibold text-slate-800">{{ title }}</span>
-      <span v-if="reference" class="flex items-center gap-1.5 text-xs text-slate-500">
-        <span class="w-4 border-t-2 border-dashed border-teal-600" /> {{ reference.label }}
+      <span class="text-sm font-bold text-slate-800">{{ title }}</span>
+      <span v-if="reference" class="flex items-center gap-1.5 text-xs text-slate-600">
+        <span class="w-4 border-t-2 border-dashed border-slate-500" /> {{ reference.label }}
       </span>
     </div>
 
@@ -122,7 +122,7 @@ const readout = computed(() => {
         @keydown="onKey"
         @blur="active = undefined"
       >
-        <g class="text-[10px]">
+        <g class="text-xs">
           <template v-for="tick in yTicks" :key="tick">
             <line
               :x1="PAD.left"
@@ -136,7 +136,7 @@ const readout = computed(() => {
               :y="y(tick)"
               dy="0.32em"
               text-anchor="end"
-              class="fill-slate-400"
+              class="fill-slate-600"
             >
               {{ format(tick) }}
             </text>
@@ -147,7 +147,7 @@ const readout = computed(() => {
             :x="xCenter(label.i)"
             :y="HEIGHT - 8"
             text-anchor="middle"
-            class="fill-slate-400"
+            class="fill-slate-600"
           >
             {{ label.text }}
           </text>
@@ -167,7 +167,7 @@ const readout = computed(() => {
           <path
             v-if="point.value !== undefined && point.value !== 0"
             :d="barPath(i, point.value)"
-            :class="point.value < 0 ? 'fill-red-500' : 'fill-brand-600'"
+            :class="point.value < 0 ? 'fill-rose-400' : 'fill-brand-500'"
           />
         </template>
 
@@ -178,7 +178,7 @@ const readout = computed(() => {
             :x2="width - PAD.right"
             :y1="y(reference.value)"
             :y2="y(reference.value)"
-            class="stroke-teal-600"
+            class="stroke-slate-500"
             stroke-width="2"
             stroke-dasharray="6 4"
           />
@@ -190,7 +190,7 @@ const readout = computed(() => {
           :x="xCenter(lastIndex)"
           :y="y(Math.max(0, points[lastIndex]!.value!)) - 6"
           text-anchor="middle"
-          class="fill-slate-800 stroke-white text-[11px] font-semibold"
+          class="fill-slate-800 stroke-white text-xs font-bold"
           stroke-width="3"
           paint-order="stroke"
         >
@@ -201,14 +201,14 @@ const readout = computed(() => {
       <!-- Left is a runtime pixel position → dynamic :style is the documented exception -->
       <div
         v-if="readout"
-        class="pointer-events-none absolute top-1 z-10 flex min-w-32 -translate-x-1/2 flex-col gap-0.5 rounded-xl bg-white px-3 py-2 text-xs shadow-lg ring-1 ring-slate-200"
+        class="pointer-events-none absolute top-1 z-10 flex min-w-32 -translate-x-1/2 flex-col gap-0.5 rounded-2xl bg-white px-3 py-2 text-xs shadow-lg"
         :style="{ left: `${Math.min(Math.max(readout.left, 72), width - 72)}px` }"
       >
-        <span class="text-slate-500">{{ formatLongDate(readout.date) }}</span>
+        <span class="text-slate-600">{{ formatLongDate(readout.date) }}</span>
         <strong class="text-sm text-slate-900">
           {{ readout.value === undefined ? '—' : format(readout.value) }}
         </strong>
-        <span v-if="readout.detail" class="text-slate-500">{{ readout.detail }}</span>
+        <span v-if="readout.detail" class="text-slate-600">{{ readout.detail }}</span>
       </div>
     </div>
   </div>

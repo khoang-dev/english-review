@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CalendarOutlined, FireFilled, ReadOutlined } from '@ant-design/icons-vue'
 import { lessons } from '@/data/lessons'
 import { getExercises, mergeExercises } from '@/data/exercises'
 import { useProgress } from '@/composables/useProgress'
-import { formatShortDate, todayKey } from '@/utils/date'
-import { PLAN_DAYS, PLAN_END, PLAN_LENGTH, PLAN_START, planDaysElapsed, streak } from '@/utils/plan'
+import { todayKey } from '@/utils/date'
+import { PLAN_DAYS, planDaysElapsed, streak } from '@/utils/plan'
+import AppCard from '@/components/ui/AppCard.vue'
+import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
+import PlanHero from '@/components/plan/PlanHero.vue'
+import { useSavedChoice } from '@/components/plan/useSavedChoice'
 import CourseProgress from '@/components/CourseProgress.vue'
 import TodayCard from '@/components/TodayCard.vue'
 import KnowledgeSummary from '@/components/KnowledgeSummary.vue'
@@ -13,6 +16,7 @@ import PlanGrid from '@/components/PlanGrid.vue'
 import PracticeDrawer from '@/components/practice/PracticeDrawer.vue'
 import type { ExerciseSet } from '@/types/exercise'
 
+/** The Plan page: where you are, what to do today, then course, mistakes or calendar. */
 const { practiceDays, reviewedDays } = useProgress()
 const reviewedSet = computed(() => new Set(reviewedDays.value.keys()))
 
@@ -25,18 +29,13 @@ const activeInRound = computed(
   () => PLAN_DAYS.filter((day) => day <= today && activeDays.value.has(day)).length,
 )
 const currentStreak = computed(() => streak(activeDays.value, today))
-// Width is a runtime percentage (see :style below)
-const roundPercent = Math.round((elapsed / PLAN_LENGTH) * 100)
 
-const stats = computed(() => [
-  { label: 'Day streak', value: currentStreak.value, icon: FireFilled },
-  {
-    label: 'Active days',
-    value: `${activeInRound.value}/${elapsed}`,
-    icon: CalendarOutlined,
-  },
-  { label: 'Lessons', value: lessons.length, icon: ReadOutlined },
-])
+const tabs = [
+  { value: 'course' as const, label: 'Course' },
+  { value: 'mistakes' as const, label: 'Mistakes' },
+  { value: 'calendar' as const, label: 'Calendar' },
+]
+const tab = useSavedChoice('plan-tab', ['course', 'mistakes', 'calendar'], 'course')
 
 const drawer = ref<{ open: boolean; title: string; set: ExerciseSet | null }>({
   open: false,
@@ -52,71 +51,41 @@ const allExercises = computed(() => mergeExercises(lessons.map(getExercises)))
 </script>
 
 <template>
-  <div
-    class="flex flex-col gap-4 px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-6"
-  >
-    <div class="flex flex-col gap-4">
-      <!-- Plan hero: where you are in the Oct–Dec round -->
-      <section
-        class="flex flex-col gap-3 rounded-3xl bg-linear-to-br from-brand-600 to-violet-600 p-4 text-white shadow-lg shadow-brand-600/20 sm:p-5"
-      >
-        <div class="flex items-baseline justify-between gap-3">
-          <h1 class="text-2xl font-bold tracking-tight">
-            Day {{ elapsed }} <span class="text-brand-200">of {{ PLAN_LENGTH }}</span>
-          </h1>
-          <span class="text-sm text-brand-100">
-            {{ formatShortDate(PLAN_START) }} – {{ formatShortDate(PLAN_END) }}
-          </span>
-        </div>
-
-        <!-- Width is a runtime percentage → dynamic :style is the documented exception -->
-        <div class="flex items-center gap-3">
-          <div class="h-2 flex-1 overflow-hidden rounded-full bg-white/20">
-            <div class="h-full rounded-full bg-white" :style="{ width: `${roundPercent}%` }" />
-          </div>
-          <span class="text-sm font-semibold">{{ roundPercent }}%</span>
-        </div>
-
-        <dl class="grid grid-cols-3 gap-2">
-          <div
-            v-for="stat in stats"
-            :key="stat.label"
-            class="rounded-2xl bg-white/12 px-3 py-2 ring-1 ring-white/15"
-          >
-            <dt class="flex items-center gap-1 text-xs text-brand-100">
-              <component :is="stat.icon" class="text-[11px]" /> {{ stat.label }}
-            </dt>
-            <dd class="text-lg font-bold">{{ stat.value }}</dd>
-          </div>
-        </dl>
-      </section>
-
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-4 px-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+    <div class="flex min-w-0 flex-col gap-4">
+      <PlanHero
+        :elapsed="elapsed"
+        :streak="currentStreak"
+        :active-days="activeInRound"
+        :active-today="activeDays.has(today)"
+        :lesson-count="lessons.length"
+      />
       <TodayCard @practice="practice" />
+    </div>
 
-      <CourseProgress />
+    <div class="flex min-w-0 flex-col gap-4">
+      <SegmentedTabs v-model="tab" :options="tabs" label="Plan details" />
 
-      <!-- Oct–Dec calendar, one month at a time -->
-      <section
-        class="flex flex-col gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5"
-      >
-        <h2 class="text-lg font-bold text-slate-900">Your plan</h2>
+      <CourseProgress v-if="tab === 'course'" />
+
+      <template v-else-if="tab === 'mistakes'">
+        <KnowledgeSummary
+          :lessons="lessons"
+          compact
+          @practice="practice('Review weak spots', $event)"
+        />
+        <a-button size="large" block @click="practice('Practise everything', allExercises)">
+          Practise all lessons
+        </a-button>
+      </template>
+
+      <AppCard v-else title="Calendar" subtitle="Tap a day to review it.">
         <PlanGrid
           :lesson-days="lessonDays"
           :practice-days="practiceDays"
           :reviewed-days="reviewedSet"
         />
-      </section>
-    </div>
-
-    <div class="flex flex-col gap-4">
-      <KnowledgeSummary
-        :lessons="lessons"
-        compact
-        @practice="practice('Review weak spots', $event)"
-      />
-      <a-button size="large" block @click="practice('Practise everything', allExercises)">
-        Practise all lessons
-      </a-button>
+      </AppCard>
     </div>
 
     <PracticeDrawer v-model:open="drawer.open" :title="drawer.title" :set="drawer.set" />

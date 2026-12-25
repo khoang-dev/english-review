@@ -5,6 +5,7 @@ import { courseProgress, nextPart } from '@/data/courses'
 import { partKey, useCourses } from '@/composables/useCourses'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { needsRedo } from '@/utils/courseState'
+import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
 import PartDetailModal from '@/components/PartDetailModal.vue'
 import type { CoursePart, CourseSection, PartId } from '@/types/course'
 
@@ -24,7 +25,7 @@ watch(
   { immediate: true },
 )
 
-const courseOptions = computed(() => state.courses.map((c) => c.name))
+const courseOptions = computed(() => state.courses.map((c) => ({ value: c.name, label: c.name })))
 
 const course = computed(() => state.courses.find((c) => c.name === courseName.value))
 const courseCount = computed(() => (course.value ? courseProgress(course.value) : undefined))
@@ -71,11 +72,11 @@ const hasNotes = (part: CoursePart) => !!(part.note || part.score || part.confid
     @close="open = false"
   >
     <div class="flex flex-col gap-4 pb-[env(safe-area-inset-bottom)]">
-      <a-segmented v-model:value="courseName" :options="courseOptions" block size="large" />
+      <SegmentedTabs v-model="courseName" :options="courseOptions" label="Course" />
 
-      <p class="text-sm text-slate-500">
-        <span v-if="courseCount" class="font-semibold text-slate-700">
-          {{ courseName }}: {{ courseCount.done }}/{{ courseCount.total }} done.
+      <p class="text-sm text-slate-600">
+        <span v-if="courseCount" class="font-bold text-slate-800">
+          {{ courseName }}: {{ courseCount.done }} of {{ courseCount.total }} done.
         </span>
         Tap a part to mark it done and note how it went. Amber parts are on your "To redo" list.
       </p>
@@ -84,19 +85,21 @@ const hasNotes = (part: CoursePart) => !!(part.note || part.score || part.confid
         v-for="week in weeks"
         :key="`${courseName}-${week.week}`"
         :open="week.week === nextWeek"
-        class="rounded-2xl bg-slate-50 px-3 py-1 ring-1 ring-slate-200"
+        class="rounded-2xl bg-canvas px-3 py-1 sm:px-4"
       >
         <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2">
-          <span class="flex items-center gap-2 font-semibold text-slate-800">
+          <span class="flex items-center gap-2 font-bold text-slate-900">
             Week {{ week.week }}
             <CheckOutlined v-if="week.done === week.total" class="text-emerald-600" />
           </span>
-          <span class="text-xs text-slate-500">{{ week.done }}/{{ week.total }}</span>
+          <span class="text-sm text-slate-600 tabular-nums"
+            >{{ week.done }} of {{ week.total }}</span
+          >
         </summary>
 
         <div class="flex flex-col gap-3 pt-1 pb-3">
           <div v-for="section in sections" :key="section.key" class="flex flex-col gap-1.5">
-            <span class="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+            <span class="text-sm font-bold text-slate-600">
               {{ section.label }}
             </span>
             <div class="flex flex-wrap gap-2">
@@ -107,12 +110,12 @@ const hasNotes = (part: CoursePart) => !!(part.note || part.score || part.confid
                 :aria-label="`${part.name}: ${part.completed ? 'done' : 'not done'}${hasNotes(part) ? ', has notes' : ''}`"
                 :disabled="saving.has(keyOf(week.week, section.key, part))"
                 :class="[
-                  'flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-colors disabled:opacity-60',
+                  'flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors disabled:opacity-60',
                   part.completed && needsRedo(part)
-                    ? 'bg-amber-500 text-white active:bg-amber-600'
+                    ? 'bg-amber-200 text-amber-950 active:bg-amber-300'
                     : part.completed
-                      ? 'bg-emerald-500 text-white active:bg-emerald-600'
-                      : 'bg-white text-slate-700 ring-1 ring-slate-200 ring-inset active:bg-slate-100',
+                      ? 'bg-emerald-200 text-emerald-950 active:bg-emerald-300'
+                      : 'bg-white text-slate-700 hover:bg-brand-50 active:bg-brand-100',
                 ]"
                 @click="openPart(week.week, section.key, part)"
               >

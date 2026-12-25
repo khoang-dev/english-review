@@ -18,10 +18,22 @@ type CellState = 'practised' | 'lesson' | 'missed' | 'future'
 const today = todayKey()
 
 const cellClass: Record<CellState, string> = {
-  practised: 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/30 active:bg-emerald-600',
-  lesson: 'bg-brand-100 text-brand-800 active:bg-brand-200',
-  missed: 'bg-white text-slate-500 ring-1 ring-slate-200 ring-inset active:bg-slate-100',
-  future: 'border border-dashed border-slate-200 text-slate-300',
+  practised: 'bg-emerald-200 text-emerald-950 hover:bg-emerald-300 active:bg-emerald-300',
+  lesson: 'bg-brand-100 text-brand-800 hover:bg-brand-200 active:bg-brand-200',
+  missed: 'bg-slate-100 text-slate-600 hover:bg-slate-200 active:bg-slate-200',
+  future: 'text-slate-500',
+}
+const legendClass: Record<CellState, string> = {
+  practised: 'bg-emerald-200',
+  lesson: 'bg-brand-100',
+  missed: 'bg-slate-100',
+  future: 'border border-slate-300',
+}
+const stateLabel: Record<CellState, string> = {
+  practised: 'Practised',
+  lesson: 'New writing',
+  missed: 'No activity',
+  future: 'Coming up',
 }
 
 const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -61,54 +73,55 @@ const monthIndex = ref(
 )
 const month = computed(() => months.value[monthIndex.value]!)
 
-const legend: { state: CellState; label: string }[] = [
-  { state: 'practised', label: 'Practised' },
-  { state: 'lesson', label: 'New writing' },
-  { state: 'missed', label: 'No activity' },
-  { state: 'future', label: 'Coming up' },
-]
+const legend = Object.keys(stateLabel) as CellState[]
+
+/** e.g. 'Today, 3 October 2026: practised, reviewed'. */
+function cellLabel(cell: { day: string; state: CellState; isToday: boolean }) {
+  const reviewed = props.reviewedDays.has(cell.day) ? ', reviewed' : ''
+  return `${cell.isToday ? 'Today, ' : ''}${formatLongDate(cell.day)}: ${stateLabel[cell.state].toLowerCase()}${reviewed}`
+}
+
+const arrow =
+  'grid size-11 place-items-center rounded-full text-slate-600 transition-colors hover:bg-brand-50 active:bg-brand-100 disabled:opacity-30'
 </script>
 
 <template>
-  <div class="flex flex-col gap-5">
-    <section class="flex flex-col gap-2">
-      <div class="flex items-center justify-between gap-2">
-        <h3 class="text-sm font-semibold text-slate-700">{{ month.label }}</h3>
-        <div class="flex items-center">
-          <button
-            type="button"
-            class="grid size-11 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent"
-            :disabled="monthIndex === 0"
-            aria-label="Previous month"
-            @click="monthIndex--"
-          >
-            <LeftOutlined />
-          </button>
-          <button
-            type="button"
-            class="grid size-11 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent"
-            :disabled="monthIndex === months.length - 1"
-            aria-label="Next month"
-            @click="monthIndex++"
-          >
-            <RightOutlined />
-          </button>
-        </div>
-      </div>
+  <div class="mx-auto flex w-full max-w-md flex-col gap-4">
+    <div class="flex items-center justify-between gap-2">
+      <button
+        type="button"
+        :class="arrow"
+        :disabled="monthIndex === 0"
+        aria-label="Previous month"
+        @click="monthIndex--"
+      >
+        <LeftOutlined />
+      </button>
+      <h3 class="font-bold text-slate-900" aria-live="polite">{{ month.label }}</h3>
+      <button
+        type="button"
+        :class="arrow"
+        :disabled="monthIndex === months.length - 1"
+        aria-label="Next month"
+        @click="monthIndex++"
+      >
+        <RightOutlined />
+      </button>
+    </div>
+
+    <div class="flex flex-col gap-1">
       <div
-        class="grid grid-cols-7 gap-1 text-center text-[10px] font-medium text-slate-400 sm:gap-2"
+        class="grid grid-cols-7 gap-x-0.5 text-center text-xs font-bold text-slate-600 sm:gap-x-1.5"
+        aria-hidden="true"
       >
         <span v-for="(weekday, i) in weekdays" :key="i">{{ weekday }}</span>
       </div>
-      <ol class="grid grid-cols-7 gap-1 sm:gap-2">
+      <ol class="grid grid-cols-7 gap-x-0.5 gap-y-1 text-sm font-bold sm:gap-1.5">
         <li v-for="(cell, i) in month.cells" :key="cell.day" :class="i === 0 && month.offset">
           <span
             v-if="cell.state === 'future'"
-            :class="[
-              'flex aspect-square items-center justify-center rounded-xl text-sm font-semibold',
-              cellClass.future,
-            ]"
-            :title="formatLongDate(cell.day)"
+            :class="['flex h-11 items-center justify-center font-medium', cellClass.future]"
+            :title="cellLabel(cell)"
           >
             {{ cell.number }}
           </span>
@@ -116,35 +129,32 @@ const legend: { state: CellState; label: string }[] = [
             v-else
             :to="reviewRoute(cell.isToday ? undefined : cell.day)"
             :class="[
-              'relative flex aspect-square flex-col items-center justify-center rounded-xl transition-colors',
+              'relative flex h-11 items-center justify-center rounded-xl transition-colors',
               cellClass[cell.state],
-              cell.isToday && 'ring-2 ring-brand-600 ring-offset-2',
+              cell.isToday && 'ring-2 ring-brand-600 ring-inset',
             ]"
-            :aria-label="formatLongDate(cell.day)"
-            :title="formatLongDate(cell.day)"
+            :aria-label="cellLabel(cell)"
+            :aria-current="cell.isToday ? 'date' : undefined"
+            :title="cellLabel(cell)"
           >
-            <span v-if="cell.isToday" class="text-[9px] leading-none font-medium opacity-80">
-              Today
-            </span>
-            <span class="text-sm leading-tight font-semibold">{{ cell.number }}</span>
+            {{ cell.number }}
             <CheckOutlined
               v-if="reviewedDays.has(cell.day)"
-              class="absolute top-1 right-1 text-[9px]"
-              aria-label="reviewed"
+              class="absolute top-1 right-1 text-[10px]"
             />
           </RouterLink>
         </li>
       </ol>
-    </section>
+    </div>
 
-    <ul class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-500">
-      <li v-for="item in legend" :key="item.state" class="flex items-center gap-1.5">
-        <span :class="['size-3 rounded', cellClass[item.state]]" />
-        {{ item.label }}
+    <ul class="flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600">
+      <li v-for="state in legend" :key="state" class="flex items-center gap-1.5">
+        <span :class="['size-3.5 rounded', legendClass[state]]" /> {{ stateLabel[state] }}
       </li>
       <li class="flex items-center gap-1.5">
-        <CheckOutlined class="text-[10px] text-slate-600" /> Day reviewed
+        <span class="size-3.5 rounded ring-2 ring-brand-600 ring-inset" /> Today
       </li>
+      <li class="flex items-center gap-1.5"><CheckOutlined /> Day reviewed</li>
     </ul>
   </div>
 </template>

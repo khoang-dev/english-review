@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import SpeakButton from './SpeakButton.vue'
-import { computed } from 'vue'
-import { ArrowRightOutlined, CheckOutlined, CloseOutlined, FireFilled } from '@ant-design/icons-vue'
+import { computed, ref } from 'vue'
+import { DownOutlined } from '@ant-design/icons-vue'
 import { categories, lessonMistakes } from '@/data/lessons'
 import { exerciseCount, filterExercises, getExercises, mergeExercises } from '@/data/exercises'
 import { useProgress } from '@/composables/useProgress'
-import CategoryPill from './CategoryPill.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import MasteryRow from '@/components/plan/MasteryRow.vue'
+import type { MasteryStatus } from '@/components/plan/MasteryRow.vue'
+import PhraseList from '@/components/plan/PhraseList.vue'
+import RuleCard from '@/components/plan/RuleCard.vue'
 import type { CategoryKey, FocusPoint, Lesson } from '@/types/lesson'
 import type { ExerciseSet } from '@/types/exercise'
 
@@ -27,14 +30,6 @@ const props = withDefaults(
 defineEmits<{ practice: [set: ExerciseSet] }>()
 
 const { needsReview } = useProgress()
-
-type Status = 'review' | 'improving' | 'solid'
-
-const statusConfig: Record<Status, { label: string; pill: string; bar: string }> = {
-  review: { label: 'Needs review', pill: 'bg-rose-50 text-rose-700', bar: 'bg-rose-400' },
-  improving: { label: 'Improving', pill: 'bg-amber-50 text-amber-700', bar: 'bg-amber-400' },
-  solid: { label: 'Solid', pill: 'bg-emerald-50 text-emerald-700', bar: 'bg-emerald-500' },
-}
 
 const exercises = computed(() => mergeExercises(props.lessons.map(getExercises)))
 const allItems = computed(() => [
@@ -61,7 +56,7 @@ interface CategoryRow {
   items: number
   known: number
   percent: number
-  status: Status
+  status: MasteryStatus
 }
 
 const rows = computed<CategoryRow[]>(() => {
@@ -89,6 +84,19 @@ const rows = computed<CategoryRow[]>(() => {
   return [...byKey.values()].sort((a, b) => a.percent - b.percent || b.mistakes - a.mistakes)
 })
 
+// Say the status once when it's the same for every type
+const sameStatus = computed(() => new Set(rows.value.map((r) => r.status)).size === 1)
+const sameStatusText: Record<MasteryStatus, string> = {
+  review: 'All of these need more practice.',
+  improving: 'All of these are improving.',
+  solid: 'All of these are solid.',
+}
+
+// The weakest types first; the rest open on request
+const SHORT_LIST = 4
+const showAll = ref(false)
+const shownRows = computed(() => (showAll.value ? rows.value : rows.value.slice(0, SHORT_LIST)))
+
 const weakKeys = computed(
   () => new Set(rows.value.filter((r) => r.status !== 'solid').map((r) => r.key)),
 )
@@ -115,108 +123,77 @@ const phrases = computed(() => toReview.value.flashcards.slice(0, props.compact 
 </script>
 
 <template>
-  <section
-    class="flex flex-col gap-4 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5"
-  >
-    <div class="flex items-start justify-between gap-3">
-      <div class="min-w-0">
-        <h2 class="text-lg font-bold text-slate-900">{{ title }}</h2>
-        <p class="text-sm text-slate-500">
-          <template v-if="toReviewCount">
-            {{ toReviewCount }} of {{ allItems.length }} items still need practice
-          </template>
-          <template v-else-if="allItems.length">Everything here is mastered — great job!</template>
-          <template v-else>Nothing to review yet.</template>
-        </p>
-      </div>
-      <div class="flex shrink-0 flex-col items-end">
-        <span class="text-2xl font-bold text-brand-600">{{ mastery }}%</span>
-        <span class="text-xs text-slate-400">mastered</span>
-      </div>
-    </div>
+  <AppCard :title="title">
+    <template v-if="allItems.length" #action>
+      <p class="text-right">
+        <span class="block text-xl leading-tight font-extrabold text-brand-700">
+          {{ mastery }}%
+        </span>
+        <span class="text-xs text-slate-600">mastered</span>
+      </p>
+    </template>
 
-    <!-- Mastery per mistake type -->
-    <ul v-if="rows.length" class="flex flex-col gap-3">
-      <li v-for="row in rows" :key="row.key" class="flex flex-col gap-1.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-sm font-medium text-slate-700">{{ categories[row.key].label }}</span>
-          <span class="flex items-center gap-2 text-xs text-slate-500">
-            <span v-if="row.mistakes">
-              {{ row.mistakes }} {{ row.mistakes === 1 ? 'mistake' : 'mistakes' }}
-            </span>
-            <span :class="['rounded-full px-2 py-0.5 font-medium', statusConfig[row.status].pill]">
-              {{ statusConfig[row.status].label }}
-            </span>
-          </span>
-        </div>
-        <!-- Width is a runtime percentage → dynamic :style is the documented exception -->
-        <div class="h-1.5 overflow-hidden rounded-full bg-slate-100">
-          <div
-            :class="[
-              'h-full rounded-full transition-[width] duration-500',
-              statusConfig[row.status].bar,
-            ]"
-            :style="{ width: `${Math.max(row.percent, 3)}%` }"
-          />
-        </div>
-      </li>
-    </ul>
+    <p class="-mt-3 text-sm text-slate-600">
+      <template v-if="toReviewCount">
+        {{ toReviewCount }} of {{ allItems.length }} items still need practice.
+      </template>
+      <template v-else-if="allItems.length">Everything here is mastered. Great job!</template>
+      <template v-else>Nothing to review yet.</template>
+    </p>
 
-    <!-- Rules to re-read -->
-    <div v-if="!barsOnly && rules.length" class="flex flex-col gap-2">
-      <h3 class="text-xs font-semibold tracking-wider text-slate-500 uppercase">Key rules</h3>
-      <div :class="['grid gap-2', !compact && 'sm:grid-cols-2 lg:grid-cols-1']">
-        <div
-          v-for="rule in rules"
-          :key="rule.title"
-          class="flex flex-col gap-1.5 rounded-2xl bg-brand-50/60 p-3 ring-1 ring-brand-100"
-        >
-          <CategoryPill :category="rule.category" class="self-start" />
-          <p class="text-sm font-semibold text-slate-900">{{ rule.title }}</p>
-          <p class="text-sm leading-relaxed text-slate-600">{{ rule.rule }}</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Phrases not mastered yet -->
-    <div v-if="!barsOnly && phrases.length" class="flex flex-col gap-2">
-      <h3 class="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-        Phrases to remember
-      </h3>
-      <ul class="flex flex-col divide-y divide-slate-100 rounded-2xl ring-1 ring-slate-200">
-        <li
-          v-for="card in phrases"
-          :key="card.id"
-          class="flex flex-col gap-1 px-3 py-2.5 text-sm sm:flex-row sm:items-center sm:gap-3"
-        >
-          <span class="flex min-w-0 items-start gap-1.5 text-rose-600 sm:flex-1">
-            <CloseOutlined class="mt-1 shrink-0 text-xs" />
-            <span class="break-words">{{ card.front }}</span>
-          </span>
-          <span
-            class="-my-2 flex min-w-0 items-center gap-1.5 font-medium text-emerald-700 sm:flex-1"
-          >
-            <CheckOutlined class="shrink-0 text-xs" />
-            <span class="min-w-0 flex-1 break-words">{{ card.back }}</span>
-            <SpeakButton :text="card.back" size="sm" tone="emerald" />
-          </span>
-        </li>
-      </ul>
-    </div>
-
+    <!-- Outlined: the page's own main action stays the only solid button -->
     <a-button
       v-if="toReviewCount"
       type="primary"
+      ghost
       size="large"
       block
-      class="flex! items-center! justify-center! gap-2!"
       @click="$emit('practice', toReview)"
     >
-      <FireFilled class="flex!" />
-      <span class="ms-0!"
-        >Practise {{ toReviewCount }} weak {{ toReviewCount === 1 ? 'item' : 'items' }}</span
-      >
-      <ArrowRightOutlined class="ms-0! flex!" />
+      Practise {{ toReviewCount }} weak {{ toReviewCount === 1 ? 'item' : 'items' }}
     </a-button>
-  </section>
+
+    <!-- Mastery per mistake type -->
+    <div v-if="rows.length" class="flex flex-col gap-3">
+      <div>
+        <h3 class="font-bold text-slate-900">Mistake types</h3>
+        <p v-if="sameStatus && rows.length > 1" class="text-sm text-slate-600">
+          {{ sameStatusText[rows[0]!.status] }}
+        </p>
+      </div>
+      <ul class="flex flex-col gap-3">
+        <MasteryRow
+          v-for="row in shownRows"
+          :key="row.key"
+          :label="categories[row.key].label"
+          :mistakes="row.mistakes"
+          :percent="row.percent"
+          :status="row.status"
+          :show-status="!sameStatus || rows.length === 1"
+        />
+      </ul>
+      <button
+        v-if="rows.length > SHORT_LIST"
+        type="button"
+        class="-my-1 flex min-h-11 items-center justify-center gap-1.5 text-sm font-bold text-brand-700"
+        :aria-expanded="showAll"
+        @click="showAll = !showAll"
+      >
+        {{ showAll ? 'Show fewer' : `Show all ${rows.length} types` }}
+        <DownOutlined :class="['text-xs transition-transform', showAll && 'rotate-180']" />
+      </button>
+    </div>
+
+    <div v-if="!barsOnly && rules.length" class="flex flex-col gap-2">
+      <h3 class="font-bold text-slate-900">Key rules</h3>
+      <ul class="flex flex-col gap-2">
+        <RuleCard v-for="rule in rules" :key="rule.title" :rule="rule" />
+      </ul>
+    </div>
+
+    <div v-if="!barsOnly && phrases.length" class="flex flex-col">
+      <h3 class="font-bold text-slate-900">Phrases to remember</h3>
+      <PhraseList :phrases="phrases" />
+    </div>
+  </AppCard>
 </template>
