@@ -13,6 +13,8 @@ const views: Record<Tab, Component> = {
   review: ReviewView,
   // Hidden for now (see src/router/tabs.ts)
   // mistakes: defineAsyncComponent(() => import('./MistakesView.vue')),
+  // Loads three.js, so only when opened
+  game: defineAsyncComponent(() => import('./GameView.vue')),
   youpass: defineAsyncComponent(() => import('./YouPassView.vue')),
   add: defineAsyncComponent(() => import('./AddView.vue')),
 }

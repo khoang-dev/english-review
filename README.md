@@ -95,6 +95,14 @@ day, each right answer in a row pushes it out further (1, 3, 7, 14, 30, 60 days)
 before an item is due don't move it, so practising twice in a day can't skip the spacing. The
 schedule (`streak`, `due`) is part of each item's progress, so it syncs too.
 
+## Word Run (3D game)
+
+The **Game** tab (`/?tab=game`) is a small three.js runner: read the Vietnamese meaning, then steer
+the chick into the lane with the right English word. Ten words and three hearts per game; words due
+for review come first. Answers count as the word's vocabulary quiz question, so they feed the same
+progress and spaced repetition. Rules are in `src/game/useWordRun.ts`, word picking in `rounds.ts`,
+the 3D scene in `engine.ts` and `models.ts`; three.js is only loaded when the tab is opened.
+
 ## Progress sync (Vercel backend)
 
 The backend is a few Vercel functions in `api/` that keep JSON values in Upstash Redis, all behind
