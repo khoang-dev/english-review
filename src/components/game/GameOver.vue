@@ -24,7 +24,7 @@ defineEmits<{ start: [] }>()
         <TrophyFilled />
         {{ newBest ? `New best: ${points} points!` : `${points} points. Your best: ${best}` }}
       </p>
-      <a-button type="primary" size="large" block @click="$emit('start')">Run again</a-button>
+      <a-button type="primary" size="large" block @click="$emit('start')">Play again</a-button>
     </PracticeResult>
 
     <section v-if="missed.length" class="flex flex-col gap-1">

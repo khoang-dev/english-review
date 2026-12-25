@@ -32,4 +32,15 @@
   --color-sun-400: #ffc02e;
   --color-sun-700: #8f5c00;
   --color-sun-900: #4d3200;
+
+  /* Quick flash over the whole game when you are hit */
+  --animate-flash: flash 0.45s ease-out;
+  @keyframes flash {
+    from {
+      opacity: 0.65;
+    }
+    to {
+      opacity: 0;
+    }
+  }
 }

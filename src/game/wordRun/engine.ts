@@ -14,7 +14,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import { COLORS, Gate, createChick, createCloud, createTree, disposeTree } from './models'
-import { LANES } from './rounds'
+import { LANES } from '../rounds'
 
 const LANE_WIDTH = 2.4
 const GATE_START = -58

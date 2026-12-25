@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { HeartFilled, HeartOutlined, PauseOutlined, SoundOutlined } from '@ant-design/icons-vue'
 import { speechSupported } from '@/composables/useSpeech'
-import { MAX_HEARTS } from '@/game/useWordRun'
+import { MAX_HEARTS } from '@/game/useGameSession'
 
 /** Top row of the game: hearts, points and which word you're at, plus sound and pause. */
 defineProps<{ hearts: number; points: number; position: number; total: number; sound: boolean }>()

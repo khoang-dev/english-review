@@ -1,7 +1,7 @@
 import type { VocabDay, VocabWord } from '@/types/vocabulary'
 import { shuffle } from '@/utils/text'
 
-/** One gate of Word Run: a Vietnamese meaning and three English words, one per lane. */
+/** One question of a game: a Vietnamese meaning and three English words, one per lane. */
 export interface GameRound {
   /** Progress id of the word (the same as its vocabulary quiz question, so results are shared). */
   id: string
@@ -12,7 +12,6 @@ export interface GameRound {
 }
 
 export const LANES = 3
-export const ROUNDS_PER_GAME = 10
 
 interface Entry {
   id: string
@@ -40,7 +39,7 @@ function allWords(days: VocabDay[]): Entry[] {
 export function buildRounds(
   days: VocabDay[],
   progress: { isDue: (id: string) => boolean; needsReview: (id: string) => boolean },
-  count = ROUNDS_PER_GAME,
+  count: number,
 ): GameRound[] {
   const pool = allWords(days)
   if (pool.length < LANES) return []

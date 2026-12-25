@@ -1,6 +1,5 @@
 import {
   BoxGeometry,
-  CanvasTexture,
   CapsuleGeometry,
   CircleGeometry,
   ConeGeometry,
@@ -12,9 +11,10 @@ import {
   MeshLambertMaterial,
   PlaneGeometry,
   SphereGeometry,
-  SRGBColorSpace,
 } from 'three'
 import type { BufferGeometry } from 'three'
+import { SignTexture } from '../sign'
+import type { SignColors } from '../sign'
 
 /** Low-poly models for Word Run, built from primitives (no files to download). */
 
@@ -36,8 +36,6 @@ export const COLORS = {
   trunk: '#9a6b43',
   cloud: '#ffffff',
 } as const
-
-const FONT = "'Nunito Variable', sans-serif"
 
 function part(geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0): Mesh {
   const mesh = new Mesh(geometry, new MeshLambertMaterial({ color }))
@@ -128,87 +126,39 @@ export function createCloud(): Group {
 
 export type SignState = 'idle' | 'right' | 'wrong'
 
-/** Split `text` into the lines that fit `width` at the context's current font. */
-function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
-  const lines: string[] = []
-  for (const word of text.split(' ')) {
-    const last = lines.at(-1)
-    if (last !== undefined && ctx.measureText(`${last} ${word}`).width <= width) {
-      lines[lines.length - 1] = `${last} ${word}`
-    } else {
-      lines.push(word)
-    }
-  }
-  return lines
+const SIGN_COLORS: Record<SignState, SignColors> = {
+  idle: { background: COLORS.sign, border: COLORS.post, text: COLORS.text },
+  right: { background: COLORS.right, border: COLORS.sign, text: COLORS.sign },
+  wrong: { background: COLORS.wrong, border: COLORS.sign, text: COLORS.sign },
 }
 
 /** A gate over one lane with a word on its sign. */
 export class Gate {
   readonly group = new Group()
-  private readonly canvas = document.createElement('canvas')
-  private readonly texture: CanvasTexture
+  private readonly sign: SignTexture
 
-  constructor(
-    private readonly text: string,
-    width: number,
-  ) {
-    this.canvas.width = 512
-    this.canvas.height = 256
-    this.texture = new CanvasTexture(this.canvas)
-    this.texture.colorSpace = SRGBColorSpace
-    this.texture.anisotropy = 4
-
-    const sign = new Mesh(
+  constructor(text: string, width: number) {
+    this.sign = new SignTexture(text, SIGN_COLORS.idle)
+    const board = new Mesh(
       new PlaneGeometry(width, width / 2),
-      new MeshBasicMaterial({ map: this.texture, transparent: true, fog: false }),
+      new MeshBasicMaterial({ map: this.sign.texture, transparent: true, fog: false }),
     )
-    sign.position.set(0, 3, 0.08)
+    board.position.set(0, 3, 0.08)
     const post = () => new BoxGeometry(0.12, 3, 0.12)
     this.group.add(
-      sign,
+      board,
       part(post(), COLORS.post, -width / 2 + 0.06, 1.5, 0),
       part(post(), COLORS.post, width / 2 - 0.06, 1.5, 0),
     )
-    this.draw('idle')
   }
 
   draw(state: SignState) {
-    const ctx = this.canvas.getContext('2d')
-    if (!ctx) return
-    const { width, height } = this.canvas
-    ctx.clearRect(0, 0, width, height)
-    ctx.fillStyle = state === 'idle' ? COLORS.sign : COLORS[state]
-    ctx.strokeStyle = state === 'idle' ? COLORS.post : COLORS.sign
-    ctx.lineWidth = 14
-    ctx.beginPath()
-    ctx.roundRect(8, 8, width - 16, height - 16, 44)
-    ctx.fill()
-    ctx.stroke()
-
-    // Biggest size at which the word fits in two lines
-    const maxWidth = width - 56
-    let size = 104
-    let lines: string[]
-    do {
-      size -= 4
-      ctx.font = `800 ${size}px ${FONT}`
-      lines = wrap(ctx, this.text, maxWidth)
-    } while (
-      size > 32 &&
-      (lines.length > 2 || lines.some((line) => ctx.measureText(line).width > maxWidth))
-    )
-    ctx.fillStyle = state === 'idle' ? COLORS.text : COLORS.sign
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    lines.forEach((line, i) => {
-      ctx.fillText(line, width / 2, height / 2 + (i - (lines.length - 1) / 2) * size + 4)
-    })
-    this.texture.needsUpdate = true
+    this.sign.draw(SIGN_COLORS[state])
   }
 
   dispose() {
     disposeTree(this.group)
-    this.texture.dispose()
+    this.sign.dispose()
   }
 }
 

@@ -101,13 +101,23 @@ The last card of a daily-review day (`ReviewDayFooter.vue`) lists every exercise
 yet, wrong last time, or done. Tap one to practise just that exercise, or practise a kind or
 everything left at once. **Mark as reviewed** is always available, whatever is left.
 
-## Word Run (3D game)
+## Games (three.js)
 
-The **Game** tab (`/?tab=game`) is a small three.js runner: read the Vietnamese meaning, then steer
-the chick into the lane with the right English word. Ten words and three hearts per game; words due
-for review come first. Answers count as the word's vocabulary quiz question, so they feed the same
-progress and spaced repetition. Rules are in `src/game/useWordRun.ts`, word picking in `rounds.ts`,
-the 3D scene in `engine.ts` and `models.ts`; three.js is only loaded when the tab is opened.
+The **Game** tab (`/?tab=game`) lists the games; `&play=<id>` opens one (`src/views/GameView.vue`,
+`src/components/game/`). Both ask for the English word of a Vietnamese meaning with three hearts,
+and share the word picking (`src/game/rounds.ts`), score and sound (`useGameSession.ts`). three.js
+is only loaded when a game is opened.
+
+**Red Light, Green Light** (`red-light`, `src/game/redLight/`): hold a word to run to it, let go to
+stand still. Moving on red, reaching a wrong word or running out of time gets you shot. Eight words
+per game. `useRedLight.ts` has the score side, `engine.ts` the light, timing and scene, `models.ts`
+the characters and world, `sounds.ts` the Web Audio effects.
+
+**Word Run** (`word-run`, `src/game/wordRun/`): read the Vietnamese meaning, then steer
+the chick into the lane with the right English word. Ten words per game.
+
+Words due for review come first. Answers count as the word's vocabulary quiz question, so they feed the same
+progress and spaced repetition.
 
 ## Progress sync (Vercel backend)
 

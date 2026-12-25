@@ -4,7 +4,10 @@ import { CheckCircleFilled, CloseCircleFilled } from '@ant-design/icons-vue'
 import type { GameRound } from '@/game/rounds'
 
 /** The meaning to look for; after the gate, whether it was right and what the word is. */
-const props = defineProps<{ round: GameRound; chosen: number | null; combo: number }>()
+const props = withDefaults(
+  defineProps<{ round: GameRound; chosen: number | null; combo: number; wrongText?: string }>(),
+  { wrongText: 'Not quite. It is' },
+)
 
 const correct = computed(() => (props.chosen === null ? null : props.chosen === props.round.answer))
 </script>
@@ -23,11 +26,12 @@ const correct = computed(() => (props.chosen === null ? null : props.chosen === 
     >
       <CheckCircleFilled v-if="correct" />
       <CloseCircleFilled v-else />
-      {{ correct ? (combo > 1 ? `Right! ${combo} in a row` : 'Right!') : 'Not quite. It is' }}
+      {{ correct ? (combo > 1 ? `Right! ${combo} in a row` : 'Right!') : wrongText }}
       <span class="text-slate-900">{{ round.word.word }}</span>
     </p>
     <p class="text-lg leading-snug font-extrabold break-words text-slate-900">
       {{ round.word.meaning }}
     </p>
+    <slot />
   </div>
 </template>
