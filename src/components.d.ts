@@ -24,6 +24,7 @@ declare module 'vue' {
     ATextarea: typeof import('ant-design-vue/es')['Textarea']
     BottomTabBar: typeof import('./components/layout/BottomTabBar.vue')['default']
     CategoryPill: typeof import('./components/CategoryPill.vue')['default']
+    ChecklistGroup: typeof import('./components/review/ChecklistGroup.vue')['default']
     CorrectedSentence: typeof import('./components/review/CorrectedSentence.vue')['default']
     CourseCharts: typeof import('./components/plan/CourseCharts.vue')['default']
     CourseLog: typeof import('./components/plan/CourseLog.vue')['default']

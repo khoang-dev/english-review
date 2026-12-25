@@ -95,6 +95,12 @@ day, each right answer in a row pushes it out further (1, 3, 7, 14, 30, 60 days)
 before an item is due don't move it, so practising twice in a day can't skip the spacing. The
 schedule (`streak`, `due`) is part of each item's progress, so it syncs too.
 
+## What is left for a day
+
+The last card of a daily-review day (`ReviewDayFooter.vue`) lists every exercise by kind: not done
+yet, wrong last time, or done. Tap one to practise just that exercise, or practise a kind or
+everything left at once. **Mark as reviewed** is always available, whatever is left.
+
 ## Word Run (3D game)
 
 The **Game** tab (`/?tab=game`) is a small three.js runner: read the Vietnamese meaning, then steer

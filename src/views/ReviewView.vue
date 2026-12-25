@@ -144,7 +144,11 @@ function practice(date: string, set: ExerciseSet, tab?: PracticeTab, kind = 'Pra
               :day="getVocabularyByDate(day)!"
               @practice="(set, tab) => practice(day, set, tab, 'Vocabulary')"
             />
-            <ReviewDayFooter v-if="reviewInfo.get(day)" :info="reviewInfo.get(day)!" />
+            <ReviewDayFooter
+              v-if="reviewInfo.get(day)"
+              :info="reviewInfo.get(day)!"
+              @practice="(set, tab) => practice(day, set, tab, 'Left to do')"
+            />
             <DayEmpty
               v-if="!reviewDays.has(day)"
               :day="day"

@@ -18,6 +18,8 @@ export interface ReviewDayInfo {
   /** Exercises of the day practised at least once. */
   practised: number
   total: number
+  /** Everything there is to practise that day. */
+  exercises: ExerciseSet
   /** Day key the day was marked as studied on. */
   doneOn?: string
 }
@@ -39,19 +41,31 @@ function ids(set: ExerciseSet): string[] {
 export function useReviewDays() {
   const { state, reviewedDays } = useProgress()
 
-  // Exercise ids per review day; rebuilt only when lessons / words change
-  const exerciseIds = computed(() => {
+  // Exercises (and their ids) per review day; rebuilt only when lessons / words change
+  const dayContent = computed(() => {
     const dates = [...new Set([...lessons.map((l) => l.date), ...vocabulary.map((d) => d.date)])]
-    return new Map(dates.sort().map((date) => [date, ids(dayExercises(date))]))
+    return new Map(
+      dates.sort().map((date) => {
+        const exercises = dayExercises(date)
+        return [date, { exercises, dayIds: ids(exercises) }]
+      }),
+    )
   })
 
   /** Every review day, oldest first. */
   const days = computed<ReviewDayInfo[]>(() =>
-    [...exerciseIds.value].map(([date, dayIds]) => {
+    [...dayContent.value].map(([date, { exercises, dayIds }]) => {
       const practised = dayIds.filter((id) => state.items[id]).length
       const doneOn = reviewedDays.value.get(date)
       const status: ReviewStatus = doneOn ? 'done' : practised ? 'started' : 'new'
-      return { date, status, practised, total: dayIds.length, ...(doneOn ? { doneOn } : {}) }
+      return {
+        date,
+        status,
+        practised,
+        total: dayIds.length,
+        exercises,
+        ...(doneOn ? { doneOn } : {}),
+      }
     }),
   )
 
