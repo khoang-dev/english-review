@@ -4,6 +4,7 @@
 @import 'ant-design-vue/dist/reset.css' layer(antd-reset);
 @import 'tailwindcss';
 @import '@fontsource-variable/nunito';
+@import '@fontsource/berkshire-swash/latin-400.css';
 
 /* Design tokens. `brand` and the font are mirrored for Ant Design in src/theme.ts. */
 @theme {
@@ -32,6 +33,38 @@
   --color-sun-400: #ffc02e;
   --color-sun-700: #8f5c00;
   --color-sun-900: #4d3200;
+
+  /* Light the Tree (Christmas game): night-sky panels, cream letters. The lettering has no
+     Vietnamese characters: English titles only */
+  --font-festive: 'Berkshire Swash', 'Nunito Variable', serif;
+  --color-night-200: #c3cff3;
+  --color-night-700: #26376f;
+  --color-night-900: #0e1739;
+  --color-snow: #fdf6e6;
+  --color-berry-600: #c5223f;
+  --color-berry-700: #9f1631;
+
+  /* A wrong letter */
+  --animate-shake: shake 0.4s ease-in-out;
+  @keyframes shake {
+    20%,
+    60% {
+      transform: translateX(-5px);
+    }
+    40%,
+    80% {
+      transform: translateX(5px);
+    }
+  }
+
+  /* Something new comes in softly */
+  --animate-rise: rise 0.7s ease-out both;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
 
   /* Quick flash over the whole game when you are hit */
   --animate-flash: flash 0.45s ease-out;

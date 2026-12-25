@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import { RightOutlined } from '@ant-design/icons-vue'
 import { tabRoute } from '@/router/tabs'
+import christmasCover from '@/assets/games/christmas.webp'
 import redLightCover from '@/assets/games/red-light.webp'
 import wordRunCover from '@/assets/games/word-run.webp'
 
 const games = [
+  {
+    id: 'christmas',
+    title: 'Light the Tree',
+    text: 'Spell each word in baubles and light up a Christmas tree.',
+    cover: christmasCover,
+  },
   {
     id: 'red-light',
     title: 'Red Light, Green Light',

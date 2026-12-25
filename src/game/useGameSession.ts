@@ -4,6 +4,7 @@ import { useProgress } from '@/composables/useProgress'
 import { speakable, useSpeech } from '@/composables/useSpeech'
 import { buildRounds } from './rounds'
 import type { GameRound } from './rounds'
+import type { VocabWord } from '@/types/vocabulary'
 
 export const MAX_HEARTS = 3
 
@@ -24,17 +25,28 @@ function write(key: string, value: string) {
   }
 }
 
+export interface SessionOptions {
+  /** Mistakes until the game is over; `Infinity` for a game that always goes to the end. */
+  lives?: number
+  /** Leaves out words the game can't use. */
+  accept?: (word: VocabWord) => boolean
+}
+
 /**
  * What every vocabulary game shares: the words of one game, hearts, points, the best score and
  * sound. Answers are saved as practice of the word. `bestKey` is where the best score is kept.
  */
-export function useGameSession(bestKey: string, wordCount: number) {
+export function useGameSession(
+  bestKey: string,
+  wordCount: number,
+  { lives = MAX_HEARTS, accept }: SessionOptions = {},
+) {
   const { record, isDueToday, needsReview } = useProgress()
   const { speak } = useSpeech()
 
   const rounds = shallowRef<GameRound[]>([])
   const index = ref(0)
-  const hearts = ref(MAX_HEARTS)
+  const hearts = ref(lives)
   const points = ref(0)
   const combo = ref(0)
   const right = ref(0)
@@ -50,9 +62,9 @@ export function useGameSession(bestKey: string, wordCount: number) {
   )
 
   function begin() {
-    rounds.value = buildRounds(vocabulary, { isDue: isDueToday, needsReview }, wordCount)
+    rounds.value = buildRounds(vocabulary, { isDue: isDueToday, needsReview }, wordCount, accept)
     index.value = 0
-    hearts.value = MAX_HEARTS
+    hearts.value = lives
     points.value = combo.value = right.value = 0
     missed.value = []
     newBest.value = false

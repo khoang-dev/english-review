@@ -40,8 +40,10 @@ export function buildRounds(
   days: VocabDay[],
   progress: { isDue: (id: string) => boolean; needsReview: (id: string) => boolean },
   count: number,
+  /** Leaves out words the game can't use. */
+  accept: (word: VocabWord) => boolean = () => true,
 ): GameRound[] {
-  const pool = allWords(days)
+  const pool = allWords(days).filter((entry) => accept(entry.word))
   if (pool.length < LANES) return []
 
   const priority = (id: string) => (progress.isDue(id) ? 0 : progress.needsReview(id) ? 1 : 2)

@@ -15,6 +15,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three'
+import { disposeTree } from '../dispose'
 import { LANES } from '../rounds'
 import { Confetti } from './confetti'
 import {
@@ -30,7 +31,6 @@ import {
   createSand,
   createSky,
   createTree,
-  disposeTree,
 } from './models'
 import type { Runner } from './models'
 import type { GameSounds } from './sounds'

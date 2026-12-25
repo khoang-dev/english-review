@@ -13,7 +13,8 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three'
-import { COLORS, Gate, createChick, createCloud, createTree, disposeTree } from './models'
+import { COLORS, Gate, createChick, createCloud, createTree } from './models'
+import { disposeTree } from '../dispose'
 import { LANES } from '../rounds'
 
 const LANE_WIDTH = 2.4

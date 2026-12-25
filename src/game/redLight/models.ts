@@ -24,6 +24,7 @@ import {
 } from 'three'
 import type { BufferGeometry, ColorRepresentation, Texture } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { disposeTree } from '../dispose'
 import { SignTexture } from '../sign'
 import type { SignColors } from '../sign'
 
@@ -501,19 +502,6 @@ export class Goal {
     disposeTree(this.group)
     this.sign.dispose()
   }
-}
-
-/** Free the GPU memory of everything under `root`, textures included. */
-export function disposeTree(root: Object3D) {
-  root.traverse((object) => {
-    if (!(object instanceof Mesh)) return
-    object.geometry.dispose()
-    for (const material of [object.material].flat()) {
-      if ('map' in material && material.map) (material.map as Texture).dispose()
-      material.dispose()
-    }
-    if (object instanceof InstancedMesh) object.dispose()
-  })
 }
 
 export function box(width: number, height: number, depth: number, color: string): Mesh {

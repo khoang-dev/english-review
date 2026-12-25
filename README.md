@@ -104,9 +104,14 @@ everything left at once. **Mark as reviewed** is always available, whatever is l
 ## Games (three.js)
 
 The **Game** tab (`/?tab=game`) lists the games; `&play=<id>` opens one (`src/views/GameView.vue`,
-`src/components/game/`). Both ask for the English word of a Vietnamese meaning with three hearts,
-and share the word picking (`src/game/rounds.ts`), score and sound (`useGameSession.ts`). three.js
+`src/components/game/`). All ask for the English word of a Vietnamese meaning and share the word picking (`src/game/rounds.ts`), score and sound (`useGameSession.ts`). three.js
 is only loaded when a game is opened.
+
+**Light the Tree** (`christmas`, `src/game/christmas/`): spell the English word letter by letter.
+Every letter hangs a bauble (and plays a note of Jingle Bells), every word lights a row of the tree;
+three wrong letters or hints and the word is spelled for you. Eight words of 3 to 10 letters, no
+time limit. `useChristmas.ts` has the rules, `engine.ts` camera, flights and finale, `tree.ts`,
+`village.ts`, `sky.ts` and `glow.ts` the scene, `sounds.ts` the music.
 
 **Red Light, Green Light** (`red-light`, `src/game/redLight/`): hold a word to run to it, let go to
 stand still. Moving on red, reaching a wrong word or running out of time gets you shot. Eight words

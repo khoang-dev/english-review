@@ -6,6 +6,7 @@ import GamePicker from '@/components/game/GamePicker.vue'
 
 // The game for the `?play=` query; each one (and three.js) loads when it is opened
 const games: Record<string, Component> = {
+  christmas: defineAsyncComponent(() => import('@/components/game/christmas/LightTheTree.vue')),
   'word-run': defineAsyncComponent(() => import('@/components/game/WordRun.vue')),
   'red-light': defineAsyncComponent(() => import('@/components/game/RedLight.vue')),
 }

@@ -13,6 +13,7 @@ import {
   SphereGeometry,
 } from 'three'
 import type { BufferGeometry } from 'three'
+import { disposeTree } from '../dispose'
 import { SignTexture } from '../sign'
 import type { SignColors } from '../sign'
 
@@ -160,13 +161,4 @@ export class Gate {
     disposeTree(this.group)
     this.sign.dispose()
   }
-}
-
-/** Free the GPU memory of everything under `root`. */
-export function disposeTree(root: Group) {
-  root.traverse((object) => {
-    if (!(object instanceof Mesh)) return
-    object.geometry.dispose()
-    for (const material of [object.material].flat()) material.dispose()
-  })
 }
