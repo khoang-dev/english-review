@@ -71,7 +71,10 @@ const mode = useSavedChoice('course-progress-mode', ['current', 'chart'], 'curre
         <li v-for="row in rows" :key="row.name" class="flex flex-col gap-1.5">
           <div class="flex items-baseline justify-between gap-2 text-sm">
             <span class="font-bold text-slate-800">{{ row.name }}</span>
-            <span class="text-slate-600 tabular-nums">{{ row.done }} of {{ row.total }}</span>
+            <span class="text-slate-600 tabular-nums">
+              {{ row.done }} of {{ row.total }} ·
+              <strong class="font-bold text-slate-800">{{ row.percent }}%</strong>
+            </span>
           </div>
           <ProgressBar :percent="row.percent" :label="row.name" tone="success" size="sm" />
         </li>
