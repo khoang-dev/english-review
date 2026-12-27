@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { FireFilled } from '@ant-design/icons-vue'
+import { FireFilled, WarningFilled } from '@ant-design/icons-vue'
 import ProgressBar from '@/components/ui/ProgressBar.vue'
-import { formatShortDate, todayKey } from '@/utils/date'
-import { PLAN_END, PLAN_LENGTH, PLAN_START } from '@/utils/plan'
+import { formatLongDate, formatShortDate, todayKey } from '@/utils/date'
+import { PLAN_END, PLAN_LENGTH, PLAN_ORIGINAL_END, PLAN_START } from '@/utils/plan'
 
-/** Where you are in the Oct–Dec plan: day, streak, progress and one encouraging line. */
+/** Where you are in the Oct–Jan plan: day, streak, progress and one encouraging line. */
 const props = defineProps<{
   /** Plan days so far, today included. */
   elapsed: number
@@ -45,6 +45,14 @@ const encouragement = computed(() => {
         <FireFilled /> {{ streak ? `${streak}-day streak` : 'Start a streak' }}
       </span>
     </div>
+
+    <p class="flex gap-2.5 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">
+      <WarningFilled class="mt-0.5 shrink-0 self-start text-base text-amber-500!" />
+      <span class="min-w-0">
+        <strong class="font-bold">Timeline extended</strong> from
+        {{ formatLongDate(PLAN_ORIGINAL_END) }} to {{ formatLongDate(PLAN_END) }}.
+      </span>
+    </p>
 
     <p class="text-base font-semibold">{{ encouragement }}</p>
 

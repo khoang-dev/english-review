@@ -5,7 +5,7 @@ import { dayOfMonth, formatLongDate, todayKey, weekdayIndex } from '@/utils/date
 import { PLAN_MONTHS } from '@/utils/plan'
 import { reviewRoute } from '@/router/tabs'
 
-/** Every day of the Oct–Dec plan as month calendars of tappable cells, coloured by what was done. */
+/** Every day of the Oct–Jan plan as month calendars of tappable cells, coloured by what was done. */
 const props = defineProps<{
   lessonDays: Set<string>
   practiceDays: Set<string>

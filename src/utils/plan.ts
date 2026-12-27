@@ -1,8 +1,10 @@
 import { addDays, diffDays, monthYear, todayKey } from './date'
 
-/** The review plan covers every day of October, November and December 2026. */
+/** The review plan covers every day from October 2026 to January 2027. */
 export const PLAN_START = '2026-10-01'
-export const PLAN_END = '2026-12-31'
+/** The end date before the plan was extended. */
+export const PLAN_ORIGINAL_END = '2026-12-31'
+export const PLAN_END = '2027-01-31'
 export const PLAN_LENGTH = diffDays(PLAN_END, PLAN_START) + 1
 
 /** Every day key of the plan, first day first. */

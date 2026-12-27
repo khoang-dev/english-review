@@ -37,9 +37,10 @@ npm run format     # prettier --write src/
   `<a-*>` Ant Design components); it updates when the dev server runs — commit it.
 - Node 22.18+ is required (the responsive check script runs `.ts` directly with Node).
 
-## Oct–Dec plan
+## Oct–Jan plan
 
-The app opens on the plan dashboard (`/`), covering every day from 1 Oct to 31 Dec 2026. It shows
+The app opens on the plan dashboard (`/`), covering every day from 1 Oct 2026 to 31 Jan 2027
+(extended from 31 Dec 2026, which a warning label on the dashboard points out). It shows
 today's day number, streak, a month-by-month calendar (days with new writing / days practised) and
 **What to review** (`KnowledgeSummary`): mastery per mistake type, the key rules behind weak types,
 phrases not mastered yet, and a button to practise only the weak items.
@@ -48,7 +49,7 @@ phrases not mastered yet, and a button to practise only the weak items.
 
 `src/data/courses.json` lists the ROOT, TRUNK and BULK courses: 9 weeks each, every week with 12
 Platform parts and 4 Doc parts. The **Course progress** card shows completed / all parts, the
-parts per day needed to finish by 31 Dec, and whether you're ahead of, on, or behind the target
+parts per day needed to finish by 31 Jan, and whether you're ahead of, on, or behind the target
 line. Toggle **Current** (per-course bars, next part) or **Chart**: parts completed per day
 (against the parts/day needed), the % increase of the completed total vs. the previous day, and a
 daily log.
