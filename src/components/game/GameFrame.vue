@@ -57,10 +57,11 @@ defineEmits<{ resume: []; restart: [] }>()
         </div>
       </template>
 
-      <div v-else class="absolute inset-0 flex flex-col gap-2 p-3 sm:p-4">
+      <!-- The scene stays touchable beside the menu -->
+      <div v-else class="pointer-events-none absolute inset-0 flex flex-col gap-2 p-3 sm:p-4">
         <RouterLink
           :to="tabRoute('game')"
-          class="flex h-11 shrink-0 items-center gap-1.5 self-start rounded-full bg-white px-4 text-sm font-bold text-slate-900 active:bg-brand-100"
+          class="pointer-events-auto flex h-11 shrink-0 items-center gap-1.5 self-start rounded-full bg-white px-4 text-sm font-bold text-slate-900 active:bg-brand-100"
         >
           <LeftOutlined class="text-xs" /> All games
         </RouterLink>

@@ -30,6 +30,8 @@ export interface SessionOptions {
   lives?: number
   /** Leaves out words the game can't use. */
   accept?: (word: VocabWord) => boolean
+  /** Read aloud when a game begins. */
+  greeting?: string
 }
 
 /**
@@ -39,7 +41,7 @@ export interface SessionOptions {
 export function useGameSession(
   bestKey: string,
   wordCount: number,
-  { lives = MAX_HEARTS, accept }: SessionOptions = {},
+  { lives = MAX_HEARTS, accept, greeting = 'Ready? Go!' }: SessionOptions = {},
 ) {
   const { record, isDueToday, needsReview } = useProgress()
   const { speak } = useSpeech()
@@ -69,7 +71,7 @@ export function useGameSession(
     missed.value = []
     newBest.value = false
     // Phones only allow speech later on if it was first used in a tap
-    if (sound.value) speak('Ready? Go!')
+    if (sound.value) speak(greeting)
   }
 
   /** Count the current word as right or wrong and read it aloud. */

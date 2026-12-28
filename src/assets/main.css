@@ -44,6 +44,43 @@
   --color-berry-600: #c5223f;
   --color-berry-700: #9f1631;
 
+  /* Sunset Racer: dark plum glass over the 3D picture (dusk), the sunset accent from amber to
+     coral with dark text on it (ember), and the lanes in lighter tones of the gates' colours
+     (LANE_COLORS in src/game/racer/world/gates/light.ts) */
+  --color-dusk-200: #cfc4e2;
+  --color-dusk-700: #3d2f58;
+  --color-dusk-950: #130c22;
+  --color-ember-300: #ffc774;
+  --color-ember-400: #ffae4d;
+  --color-ember-500: #ff7a55;
+  --color-lane-cyan: #52e1ff;
+  --color-lane-amber: #ffc34a;
+  --color-lane-magenta: #ff86dc;
+  /* A number of the countdown lands and fades; a new word or number pops in */
+  --animate-count: count 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  @keyframes count {
+    from {
+      opacity: 0;
+      transform: scale(1.7);
+    }
+    30%,
+    75% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+  --animate-pop: pop 0.28s ease-out both;
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.96);
+    }
+  }
+
   /* A wrong letter */
   --animate-shake: shake 0.4s ease-in-out;
   @keyframes shake {

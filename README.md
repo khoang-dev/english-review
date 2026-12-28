@@ -138,6 +138,19 @@ The **Game** tab (`/?tab=game`) lists the games; `&play=<id>` opens one (`src/vi
 `src/components/game/`). All ask for the English word of a Vietnamese meaning and share the word picking (`src/game/rounds.ts`), score and sound (`useGameSession.ts`). three.js
 is only loaded when a game is opened.
 
+**Sunset Racer** (`racer`, `src/game/racer/`): choose a car and its paint, then race seven rivals from
+the coast at sunset through a tunnel and over a bridge into the city at night. Three words hang over
+the lanes at each of ten gates: the right one gives nitro and takes you past a rival, a wrong one
+sends you into a slide and lets one by. The race always goes to the finish.
+
+- `types.ts` is what the parts promise each other, `track.ts` the road (every place is a distance
+  along it and an offset from the middle), `shared.ts` the values all shaders read.
+- `useRacer.ts` has the words and the score, `race.ts` how the cars drive (no graphics, so it can be
+  tested by itself), `camera.ts` the camera, `engine.ts` puts it all together and draws it.
+- `cars/` has one file per car, built with `kit/` (body shells, wheels, paint); a new car is a new
+  `CarSpec` in `cars/index.ts`. `world/` is the surroundings, `fx/` particles and post-processing,
+  `audio.ts` engine sound and music. Everything is made in code, there are no models to download.
+
 **Light the Tree** (`christmas`, `src/game/christmas/`): spell the English word letter by letter.
 Every letter hangs a bauble (and plays a note of Jingle Bells), every word lights a row of the tree;
 three wrong letters or hints and the word is spelled for you. Eight words of 3 to 10 letters, no

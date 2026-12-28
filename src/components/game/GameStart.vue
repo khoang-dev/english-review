@@ -7,7 +7,9 @@ defineEmits<{ start: [] }>()
 </script>
 
 <template>
-  <div class="flex w-full max-w-sm flex-col gap-4 rounded-3xl bg-white p-5 text-center sm:p-6">
+  <div
+    class="pointer-events-auto flex w-full max-w-sm flex-col gap-4 rounded-3xl bg-white p-5 text-center sm:p-6"
+  >
     <div class="flex flex-col gap-1.5">
       <h1 class="text-2xl font-extrabold text-slate-900">{{ title }}</h1>
       <p class="text-base text-slate-600">

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ref } from 'vue'
 import { CheckCircleFilled, TrophyFilled } from '@ant-design/icons-vue'
 import { useChristmas } from '@/game/christmas/useChristmas'
+import { useInsets } from '@/game/useInsets'
 import GameFrame from '@/components/game/GameFrame.vue'
 import ChristmasHud from './ChristmasHud.vue'
 import ChristmasOver from './ChristmasOver.vue'
@@ -36,28 +37,7 @@ const {
   toggleSound,
 } = useChristmas(canvas)
 
-/**
- * Tell the scene which part of it is covered, so the tree stands in the open part. Elements say
- * which side they cover with `data-covers`; on wide screens `data-covers-wide` takes over.
- */
-function measure() {
-  if (!canvas.value) return
-  const box = canvas.value.getBoundingClientRect()
-  const wide = window.matchMedia('(min-width: 48rem)').matches
-  const insets = { top: 0, bottom: 0, left: 0 }
-  for (const element of document.querySelectorAll<HTMLElement>('[data-covers]')) {
-    const { top, bottom, right: edge } = element.getBoundingClientRect()
-    const side = (wide && element.dataset.coversWide) || element.dataset.covers
-    if (side === 'top') insets.top = Math.max(insets.top, bottom - box.top)
-    if (side === 'bottom') insets.bottom = Math.max(insets.bottom, box.bottom - top)
-    if (side === 'left') insets.left = Math.max(insets.left, edge - box.left)
-  }
-  setInsets(insets)
-}
-watch([phase, round, loaded], () => nextTick(measure))
-const observer = new ResizeObserver(measure)
-onMounted(() => canvas.value && observer.observe(canvas.value))
-onBeforeUnmount(() => observer.disconnect())
+useInsets(canvas, [phase, round, loaded], setInsets)
 </script>
 
 <template>
@@ -135,7 +115,7 @@ onBeforeUnmount(() => observer.disconnect())
     <template #menu>
       <div
         v-if="phase === 'over'"
-        class="flex size-full min-h-0 animate-rise flex-col justify-end md:max-w-sm md:justify-center md:justify-self-start"
+        class="pointer-events-auto flex size-full min-h-0 animate-rise flex-col justify-end md:max-w-sm md:justify-center md:justify-self-start"
         data-covers-wide="left"
         data-covers="none"
       >
@@ -154,7 +134,7 @@ onBeforeUnmount(() => observer.disconnect())
       </div>
       <div
         v-else
-        class="flex size-full animate-rise flex-col justify-between text-center text-snow md:max-w-sm md:justify-center md:gap-6 md:justify-self-start md:pl-4 md:text-left"
+        class="pointer-events-auto flex size-full animate-rise flex-col justify-between text-center text-snow md:max-w-sm md:justify-center md:gap-6 md:justify-self-start md:pl-4 md:text-left"
         data-covers="none"
         data-covers-wide="left"
       >

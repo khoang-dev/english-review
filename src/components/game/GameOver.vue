@@ -17,7 +17,7 @@ defineEmits<{ start: [] }>()
 
 <template>
   <div
-    class="flex max-h-full w-full max-w-md flex-col overflow-y-auto overscroll-contain rounded-3xl bg-white px-4 pb-4 sm:px-6"
+    class="pointer-events-auto flex max-h-full w-full max-w-md flex-col overflow-y-auto overscroll-contain rounded-3xl bg-white px-4 pb-4 sm:px-6"
   >
     <PracticeResult :score="score" :total="total" noun="words">
       <p class="flex items-center justify-center gap-1.5 text-sm font-bold text-sun-700">
