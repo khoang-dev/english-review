@@ -45,12 +45,30 @@ today's day number, streak, a month-by-month calendar (days with new writing / d
 **What to review** (`KnowledgeSummary`): mastery per mistake type, the key rules behind weak types,
 phrases not mastered yet, and a button to practise only the weak items.
 
+## Today's session
+
+The first step of the **Today** card (`src/components/TodayCard.vue`) starts one mixed session of up
+to 20 exercises (`src/utils/session.ts`): everything due for review, then new ones from the oldest
+day on. A harder kind of a sentence or word (flashcard → quiz → speaking → blanks → dictation →
+rewrite) only comes up once its easier kinds are known. Kinds are mixed, and an exercise you miss
+comes back a few exercises later, up to three showings
+(`src/components/practice/useSession.ts`, `SessionPlayer.vue`).
+
+**Daily goal** (`src/utils/goal.ts`): a day counts for the streak from 15 different exercises on,
+wherever you do them (session, daily review or games). One missed day in any 7 is a rest day that
+doesn't break the streak. Days that reached the goal are saved in the progress (`goalDays`) and
+sync; before 28 Dec 2026 any activity counted. The other two steps are done for today after one
+reviewed day and the day's share of course parts.
+
+**Set a daily reminder** adds a repeating event to Google Calendar or downloads a calendar file
+(`src/utils/reminder.ts`); the app itself sends no notifications.
+
 ## Course progress
 
 `src/data/courses.json` lists the ROOT, TRUNK and BULK courses: 9 weeks each, every week with 12
-Platform parts and 4 Doc parts. The **Course progress** card shows completed / all parts, the
-parts per day needed to finish by 31 Jan, and whether you're ahead of, on, or behind the target
-line. Toggle **Current** (per-course bars, next part) or **Chart**: parts completed per day
+Platform parts and 4 Doc parts. The **Course progress** card shows completed / all parts, and for
+the first unfinished course the parts per day needed to finish it by 31 Jan and whether you're
+ahead of, on, or behind the target line. Toggle **Current** (per-course bars, next part) or **Chart**: parts completed per day
 (against the parts/day needed), the % increase of the completed total vs. the previous day, and a
 daily log.
 
@@ -68,7 +86,7 @@ editing those files no longer changes the app. Without a key the app shows the c
 
 ## Practice
 
-Every lesson has four exercise types (`src/components/practice/`), opened from the lesson hero:
+Every lesson has six exercise types (`src/components/practice/`), opened from the lesson hero:
 
 - **Flashcards** — tap to flip, then "Still learning" / "Got it"
 - **Quiz** — a question with 4 answers
@@ -76,6 +94,8 @@ Every lesson has four exercise types (`src/components/practice/`), opened from t
 - **Rewrite** — rewrite the whole sentence correctly
 - **Dictation** (Listen) — the browser reads a corrected sentence or a word's example aloud;
   type it and missed words are marked red
+- **Speaking** — listen to a sentence, record yourself, compare and judge it. The recording stays
+  in the page's memory and is never uploaded (`src/composables/useRecorder.ts`)
 
 Exercises are generated from each lesson (`src/data/exercises.ts`): flashcards from the rules'
 wrong → right examples, blanks from the `fixes` of each corrected sentence, and "Which sentence
@@ -90,7 +110,7 @@ and the 30-day grid.
 speech (`src/composables/useSpeech.ts`, `SpeakButton.vue`), preferring a US English voice. No server
 is involved; where the browser has no speech, the buttons and Dictation are hidden.
 
-The first row of the **Today** card on the plan page is a spaced-repetition queue over every practised exercise,
+**Today's session** starts with a spaced-repetition queue over every practised exercise,
 lessons and vocabulary alike (`src/utils/srs.ts`): a wrong answer brings an item back the next
 day, each right answer in a row pushes it out further (1, 3, 7, 14, 30, 60 days). Right answers
 before an item is due don't move it, so practising twice in a day can't skip the spacing. The

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { BellOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { dailyCourseGoal, nextPart } from '@/data/courses'
 import { useProgress } from '@/composables/useProgress'
@@ -10,6 +11,7 @@ import { PLAN_END } from '@/utils/plan'
 import { DAILY_GOAL } from '@/utils/goal'
 import AppCard from '@/components/ui/AppCard.vue'
 import ReviewBacklog from '@/components/plan/ReviewBacklog.vue'
+import ReminderModal from '@/components/plan/ReminderModal.vue'
 import TodayTask from '@/components/plan/TodayTask.vue'
 import { dayLabel, dayRoute } from '@/components/plan/dayLabel'
 import { useSessionPlan } from '@/components/practice/useSessionPlan'
@@ -105,6 +107,8 @@ const steps = computed(() => {
   }))
 })
 
+const reminderOpen = ref(false)
+
 const doneCount = computed(() => steps.value.filter((step) => step.done).length)
 </script>
 
@@ -171,5 +175,14 @@ const doneCount = computed(() => steps.value.filter((step) => step.done).length)
         </p>
       </TodayTask>
     </ol>
+
+    <button
+      type="button"
+      class="-my-1 flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold text-brand-700 hover:bg-brand-50 active:bg-brand-100"
+      @click="reminderOpen = true"
+    >
+      <BellOutlined /> Set a daily reminder
+    </button>
+    <ReminderModal v-model:open="reminderOpen" />
   </AppCard>
 </template>

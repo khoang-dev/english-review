@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string">
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 /** Pill switcher that splits a page or card into parts; scrolls sideways when it doesn't fit. */
 defineProps<{
@@ -19,7 +19,10 @@ async function showActive() {
   const left = active.offsetLeft - (row.value.clientWidth - active.offsetWidth) / 2
   row.value.scrollTo({ left })
 }
-onMounted(showActive)
+// Also on resize: inside a drawer the row has no width yet when it mounts
+const resize = new ResizeObserver(showActive)
+onMounted(() => row.value && resize.observe(row.value))
+onBeforeUnmount(() => resize.disconnect())
 watch(model, showActive)
 </script>
 

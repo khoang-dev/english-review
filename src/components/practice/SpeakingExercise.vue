@@ -48,7 +48,7 @@ function judge(good: boolean) {
 </script>
 
 <template>
-  <ExerciseShell v-if="item">
+  <ExerciseShell v-if="item" :revealed="!!url">
     <ProgressHeader :index="index" :total="total" :score="score" score-label="said well" />
 
     <h3 class="text-xl font-extrabold text-slate-900">Listen, then say it aloud</h3>
@@ -86,7 +86,14 @@ function judge(good: boolean) {
         <template v-else-if="url">Compare it with the model, or tap to record again.</template>
         <template v-else>Tap to record yourself. It stays on this device.</template>
       </p>
-      <audio v-if="url" :src="url" controls class="w-full" aria-label="Your recording" />
+      <audio
+        v-if="url"
+        :src="url"
+        controls
+        data-answer
+        class="w-full scroll-mb-36"
+        aria-label="Your recording"
+      />
     </div>
 
     <RoundNav

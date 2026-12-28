@@ -71,6 +71,7 @@ declare module 'vue' {
     QuizExercise: typeof import('./components/practice/QuizExercise.vue')['default']
     RedLight: typeof import('./components/game/RedLight.vue')['default']
     RedoList: typeof import('./components/plan/RedoList.vue')['default']
+    ReminderModal: typeof import('./components/plan/ReminderModal.vue')['default']
     ReviewBacklog: typeof import('./components/plan/ReviewBacklog.vue')['default']
     ReviewDayFooter: typeof import('./components/ReviewDayFooter.vue')['default']
     ReviewDayStatus: typeof import('./components/ReviewDayStatus.vue')['default']
