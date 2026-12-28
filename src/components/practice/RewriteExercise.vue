@@ -17,7 +17,7 @@ const props = defineProps<{ items: RewriteExercise[] }>()
 
 const { record, setKnown, stat } = useProgress()
 const round = useRound(props.items)
-const { index, total, item, isLast, score, missed } = round
+const { index, total, item, isLast, score, missed, canGoBack } = round
 
 const text = ref('')
 const revealed = ref(false)
@@ -108,10 +108,10 @@ function go(move: () => void) {
     </template>
 
     <RoundNav
-      :can-go-back="index > 0"
+      :can-go-back="canGoBack"
       :can-skip="!revealed"
       @previous="go(round.previous)"
-      @skip="go(round.next)"
+      @skip="go(round.skip)"
     />
 
     <template #actions>

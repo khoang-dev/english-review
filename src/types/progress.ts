@@ -28,6 +28,8 @@ export interface ProgressState {
   items: Record<string, ItemStat>
   /** Day keys on which something was practised. */
   practiceDays: string[]
+  /** Day keys on which the daily goal was reached (src/utils/goal.ts). */
+  goalDays?: string[]
   /** Daily-review days marked as studied, by the review day's key. */
   reviewed?: Record<string, ReviewMark>
 }

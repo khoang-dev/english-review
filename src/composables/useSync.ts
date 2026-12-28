@@ -27,31 +27,35 @@ let running: Promise<void> | null = null
 let runAgain = false
 let started = false
 
+function copy(state: ProgressState): ProgressState {
+  return {
+    items: { ...state.items },
+    practiceDays: [...state.practiceDays],
+    ...(state.goalDays ? { goalDays: [...state.goalDays] } : {}),
+    ...(state.reviewed ? { reviewed: { ...state.reviewed } } : {}),
+  }
+}
+
 async function runSync() {
-  const { state } = useProgress()
+  const { state, checkGoal } = useProgress()
   status.value = 'syncing'
   try {
     const remote = await api<ProgressState | null>('progress', 'GET')
-    const local: ProgressState = {
-      items: { ...state.items },
-      practiceDays: [...state.practiceDays],
-      ...(state.reviewed ? { reviewed: { ...state.reviewed } } : {}),
-    }
+    const local: ProgressState = copy(state)
     let merged = remote ? mergeProgress(local, remote) : local
     // The server merges again with whatever was saved meanwhile and returns the result
     if (!remote || !sameProgress(merged, remote))
       merged = await api<ProgressState>('progress', 'PUT', merged)
     // Merge into the current state, not `local`: an exercise may have been done meanwhile
-    const current: ProgressState = {
-      items: { ...state.items },
-      practiceDays: [...state.practiceDays],
-      ...(state.reviewed ? { reviewed: { ...state.reviewed } } : {}),
-    }
+    const current: ProgressState = copy(state)
     const result = mergeProgress(current, merged)
     if (!sameProgress(result, current)) {
       state.items = result.items
       state.practiceDays = result.practiceDays
+      state.goalDays = result.goalDays
       state.reviewed = result.reviewed
+      // Practice on two devices can add up to the goal
+      checkGoal()
     }
     await Promise.all([refreshCourses(), refreshContent()])
     status.value = 'synced'

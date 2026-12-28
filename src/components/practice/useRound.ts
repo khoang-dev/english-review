@@ -1,8 +1,10 @@
 import { computed, ref, shallowRef } from 'vue'
+import { useSessionStep } from './useSession'
 
 /**
  * One round through a list of exercises: where you are, what you got right and what to retry.
  * The first answer to an item counts, so trying again after a miss doesn't change the score.
+ * Inside a session (useSession.ts) `items` is its current exercise and the session keeps count.
  */
 export function useRound<T extends object>(items: readonly T[]) {
   const queue = shallowRef<T[]>([...items])
@@ -26,6 +28,9 @@ export function useRound<T extends object>(items: readonly T[]) {
     index.value++
   }
 
+  /** Go on without answering. */
+  const skip = next
+
   function previous() {
     if (index.value > 0) index.value--
   }
@@ -36,5 +41,22 @@ export function useRound<T extends object>(items: readonly T[]) {
     outcomes.value = new Map()
   }
 
-  return { index, total, item, isLast, score, missed, answer, next, previous, restart }
+  const canGoBack = computed(() => index.value > 0)
+
+  const round = {
+    index,
+    total,
+    item,
+    isLast,
+    score,
+    missed,
+    canGoBack,
+    answer,
+    next,
+    skip,
+    previous,
+    restart,
+  }
+  const session = useSessionStep()
+  return session ? { ...round, ...session, canGoBack: computed(() => false) } : round
 }

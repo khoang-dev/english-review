@@ -17,7 +17,7 @@ const props = defineProps<{ items: DictationExercise[] }>()
 const { record } = useProgress()
 const { speak, speaking } = useSpeech()
 const round = useRound(props.items)
-const { index, total, item, isLast, score, missed } = round
+const { index, total, item, isLast, score, missed, canGoBack } = round
 
 const typed = ref('')
 const checked = ref(false)
@@ -113,10 +113,10 @@ function go(move: () => void) {
     </div>
 
     <RoundNav
-      :can-go-back="index > 0"
+      :can-go-back="canGoBack"
       :can-skip="!checked"
       @previous="go(round.previous)"
-      @skip="go(round.next)"
+      @skip="go(round.skip)"
     />
 
     <template #actions>

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { FireFilled, WarningFilled } from '@ant-design/icons-vue'
 import ProgressBar from '@/components/ui/ProgressBar.vue'
 import { formatLongDate, formatShortDate, todayKey } from '@/utils/date'
+import { DAILY_GOAL } from '@/utils/goal'
 import { PLAN_END, PLAN_LENGTH, PLAN_ORIGINAL_END, PLAN_START } from '@/utils/plan'
 
 /** Where you are in the Oct–Jan plan: day, streak, progress and one encouraging line. */
@@ -12,8 +13,10 @@ const props = defineProps<{
   streak: number
   /** Plan days with a lesson or practice. */
   activeDays: number
-  /** Something was already practised or written today. */
-  activeToday: boolean
+  /** The streak goes on although yesterday was missed. */
+  restedYesterday: boolean
+  /** Exercises answered today, for the daily goal. */
+  doneToday: number
   lessonCount: number
 }>()
 
@@ -24,11 +27,15 @@ const encouragement = computed(() => {
   const today = todayKey()
   if (today < PLAN_START) return `Your plan starts on ${formatShortDate(PLAN_START)}.`
   if (today > PLAN_END) return `You finished the plan and were active on ${days(props.activeDays)}.`
-  if (props.activeToday)
+  const left = DAILY_GOAL - props.doneToday
+  if (left <= 0)
     return props.streak > 1
       ? `${days(props.streak)} in a row. Lovely work, keep it going!`
-      : 'You have made a start today. Nice work!'
-  if (props.streak) return `One short practice today keeps your ${props.streak}-day streak alive.`
+      : 'Today counts. Come back tomorrow to make it a streak!'
+  if (props.doneToday) return `Good start! ${left} more and today counts for your streak.`
+  if (props.restedYesterday)
+    return `Yesterday was your rest day. Today's session keeps your ${props.streak}-day streak.`
+  if (props.streak) return `Today's session keeps your ${props.streak}-day streak alive.`
   if (props.activeDays)
     return `You have shown up on ${days(props.activeDays)} already. Today can be the next one.`
   return 'Any day is a good day to start. Try the first step below.'

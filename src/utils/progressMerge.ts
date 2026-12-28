@@ -17,12 +17,18 @@ export function mergeProgress(a: ProgressState, b: ProgressState): ProgressState
     if (!ours || isNewer(theirs, ours)) items[id] = theirs
   }
   const practiceDays = [...new Set([...a.practiceDays, ...b.practiceDays])].sort()
+  const goalDays = [...new Set([...(a.goalDays ?? []), ...(b.goalDays ?? [])])].sort()
   const reviewed: Record<string, ReviewMark> = { ...a.reviewed }
   for (const [day, theirs] of Object.entries(b.reviewed ?? {})) {
     const ours = reviewed[day]
     if (!ours || theirs.updatedAt > ours.updatedAt) reviewed[day] = theirs
   }
-  return { items, practiceDays, ...(Object.keys(reviewed).length ? { reviewed } : {}) }
+  return {
+    items,
+    practiceDays,
+    ...(goalDays.length ? { goalDays } : {}),
+    ...(Object.keys(reviewed).length ? { reviewed } : {}),
+  }
 }
 
 /** Same content, ignoring key order. */
@@ -36,6 +42,7 @@ export function sameProgress(a: ProgressState, b: ProgressState): boolean {
           return [id, s.right, s.wrong, s.last, s.known, s.updatedAt ?? 0]
         }),
       [...state.practiceDays].sort(),
+      [...(state.goalDays ?? [])].sort(),
       Object.keys(state.reviewed ?? {})
         .sort()
         .map((day) => {

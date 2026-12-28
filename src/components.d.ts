@@ -83,6 +83,8 @@ declare module 'vue' {
     SegmentedTabs: typeof import('./components/ui/SegmentedTabs.vue')['default']
     SentenceCard: typeof import('./components/SentenceCard.vue')['default']
     SentenceList: typeof import('./components/review/SentenceList.vue')['default']
+    SessionDrawer: typeof import('./components/practice/SessionDrawer.vue')['default']
+    SessionPlayer: typeof import('./components/practice/SessionPlayer.vue')['default']
     SpeakButton: typeof import('./components/SpeakButton.vue')['default']
     SpellingBoard: typeof import('./components/game/christmas/SpellingBoard.vue')['default']
     StatTile: typeof import('./components/ui/StatTile.vue')['default']

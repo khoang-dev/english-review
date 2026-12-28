@@ -38,14 +38,3 @@ export function planDayNumber(day: string): number | undefined {
 export function planDaysElapsed(today: string = todayKey()): number {
   return Math.min(PLAN_LENGTH, Math.max(0, diffDays(today, PLAN_START) + 1))
 }
-
-/** Consecutive active days ending today (or yesterday, if today isn't done yet). */
-export function streak(active: Set<string>, today: string = todayKey()): number {
-  let day = active.has(today) ? today : addDays(today, -1)
-  let count = 0
-  while (active.has(day)) {
-    count++
-    day = addDays(day, -1)
-  }
-  return count
-}

@@ -1,5 +1,6 @@
 import { computed, reactive, watch } from 'vue'
 import { todayKey } from '@/utils/date'
+import { DAILY_GOAL } from '@/utils/goal'
 import { isDue, schedule } from '@/utils/srs'
 import type { ItemStat, ProgressState } from '@/types/progress'
 
@@ -38,6 +39,20 @@ watch(
 function markPracticedToday() {
   const today = todayKey()
   if (!state.practiceDays.includes(today)) state.practiceDays.push(today)
+  checkGoal()
+}
+
+/** Different exercises answered today; the same one again doesn't add up. */
+const doneToday = computed(() => {
+  const today = todayKey()
+  return Object.values(state.items).filter((item) => item.last === today).length
+})
+
+/** Note the day once its goal is reached, since an item only remembers its last day. */
+function checkGoal() {
+  const today = todayKey()
+  if (doneToday.value >= DAILY_GOAL && !state.goalDays?.includes(today))
+    state.goalDays = [...(state.goalDays ?? []), today]
 }
 
 /** Record one attempt at an exercise. */
@@ -92,10 +107,13 @@ function setReviewed(day: string, done: boolean) {
 function reset() {
   state.items = {}
   state.practiceDays = []
+  state.goalDays = []
   state.reviewed = {}
 }
 
 const practiceDays = computed(() => new Set(state.practiceDays))
+/** Days on which the daily goal was reached. */
+const goalDays = computed(() => new Set(state.goalDays))
 /** Daily-review days marked as studied, with the day they were marked on. */
 const reviewedDays = computed(
   () =>
@@ -110,6 +128,9 @@ export function useProgress() {
   return {
     state,
     practiceDays,
+    goalDays,
+    doneToday,
+    checkGoal,
     reviewedDays,
     record,
     setKnown,

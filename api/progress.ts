@@ -25,6 +25,11 @@ function isProgress(value: unknown): value is ProgressState {
   if (!isRecord(value) || !isRecord(value.items) || !Array.isArray(value.practiceDays)) return false
   if (!value.practiceDays.every((day) => typeof day === 'string')) return false
   if (
+    value.goalDays !== undefined &&
+    !(Array.isArray(value.goalDays) && value.goalDays.every((day) => typeof day === 'string'))
+  )
+    return false
+  if (
     value.reviewed !== undefined &&
     !(
       isRecord(value.reviewed) &&
