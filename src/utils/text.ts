@@ -61,33 +61,40 @@ export function compareWords(
   typed: string,
 ): { words: WordCheck[]; extra: number } {
   const want = expected.split(/\s+/).filter(Boolean)
-  const wantNorm = want.map(normalize)
+  // 'work-from-home' normalises to three words; a lone dash to none
+  const pieces = want.flatMap((word, index) =>
+    normalize(word)
+      .split(' ')
+      .filter(Boolean)
+      .map((text) => ({ text, index })),
+  )
   const got = normalize(typed).split(' ').filter(Boolean)
-  // lcs[i][j]: longest common run of wantNorm[i..] and got[j..]
-  const lcs = Array.from({ length: want.length + 1 }, () =>
+  // lcs[i][j]: longest common run of pieces[i..] and got[j..]
+  const lcs = Array.from({ length: pieces.length + 1 }, () =>
     new Array<number>(got.length + 1).fill(0),
   )
-  for (let i = want.length - 1; i >= 0; i--)
+  for (let i = pieces.length - 1; i >= 0; i--)
     for (let j = got.length - 1; j >= 0; j--)
       lcs[i]![j] =
-        wantNorm[i] === got[j]
+        pieces[i]!.text === got[j]
           ? lcs[i + 1]![j + 1]! + 1
           : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!)
-  const words: WordCheck[] = []
+  const missed = new Set<number>()
   let i = 0
   let j = 0
-  while (i < want.length) {
-    if (j < got.length && wantNorm[i] === got[j]) {
-      words.push({ word: want[i]!, ok: true })
+  while (i < pieces.length) {
+    if (j < got.length && pieces[i]!.text === got[j]) {
       i++
       j++
     } else if (j < got.length && lcs[i]![j + 1]! >= lcs[i + 1]![j]!) {
       j++
     } else {
-      // An empty normalised word (e.g. a lone dash) needs no typing
-      words.push({ word: want[i]!, ok: !wantNorm[i] })
+      missed.add(pieces[i]!.index)
       i++
     }
   }
-  return { words, extra: got.length - lcs[0]![0]! }
+  return {
+    words: want.map((word, index) => ({ word, ok: !missed.has(index) })),
+    extra: got.length - lcs[0]![0]!,
+  }
 }

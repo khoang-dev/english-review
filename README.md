@@ -102,7 +102,10 @@ Every lesson has six exercise types (`src/components/practice/`), opened from th
 - **Dictation** (Listen) — the browser reads a corrected sentence or a word's example aloud;
   type it and missed words are marked red
 - **Speaking** — listen to a sentence, record yourself, compare and judge it. The recording stays
-  in the page's memory and is never uploaded (`src/composables/useRecorder.ts`)
+  in the page's memory and is never uploaded (`src/composables/useRecorder.ts`).
+  **Check my pronunciation** marks the words the browser's speech recognition doesn't understand
+  (`src/composables/useRecognition.ts`); the browser may send the voice to its maker for that, so it
+  only runs on a tap, and it is hidden where the browser has no recognition
 
 Exercises are generated from each lesson (`src/data/exercises.ts`): flashcards from the rules'
 wrong → right examples, blanks from the `fixes` of each corrected sentence, and "Which sentence
