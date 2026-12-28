@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { EditOutlined } from '@ant-design/icons-vue'
-import { courseProgress, currentCourse, overallProgress, partsToRedo } from '@/data/courses'
+import { courseGoal, courseProgress, overallProgress, partsToRedo } from '@/data/courses'
 import { useCourses } from '@/composables/useCourses'
 import { todayKey } from '@/utils/date'
 import { dailyChanges, fillGaps, paceSummary, withToday } from '@/utils/pace'
-import { PLAN_END } from '@/utils/plan'
+import { COURSE_TARGETS, PLAN_END } from '@/utils/plan'
 import AppCard from '@/components/ui/AppCard.vue'
 import ProgressBar from '@/components/ui/ProgressBar.vue'
 import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
@@ -17,12 +17,16 @@ import PartDetailModal from '@/components/PartDetailModal.vue'
 import { useSavedChoice } from '@/components/plan/useSavedChoice'
 import type { PartId } from '@/types/course'
 
-/** Completed course parts out of all parts across ROOT, TRUNK and BULK, with the pace that finishes the current course by the deadline. */
+/** Completed course parts out of all parts across ROOT, TRUNK and BULK, with the pace that reaches the goal by the deadline. */
 const today = todayKey()
 const { state, canEdit } = useCourses()
 const overall = computed(() => overallProgress(state.courses))
 const rows = computed(() =>
-  state.courses.map((course) => ({ name: course.name, ...courseProgress(course) })),
+  state.courses.map((course) => ({
+    name: course.name,
+    target: COURSE_TARGETS[course.name],
+    ...courseProgress(course),
+  })),
 )
 const toRedo = computed(() => partsToRedo(state.courses))
 
@@ -38,18 +42,15 @@ function openPart(id: PartId) {
 const series = computed(() =>
   fillGaps(withToday(state.snapshots, { date: today, completed: overall.value.done }), today),
 )
-// The pace is for one course at a time: all three at once is too much to aim for
-const goal = computed(() => currentCourse(state.courses))
+const goal = computed(() => courseGoal(state.courses))
 const pace = computed(() => {
-  if (!goal.value) return paceSummary(series.value, overall.value.total, PLAN_END, today)
-  const { done, total } = courseProgress(goal.value)
-  // The log only has totals, and courses are done in order: take off what the others make up
-  const others = overall.value.done - done
+  // The log only has totals: take off the parts done outside the goal
+  const outside = overall.value.done - goal.value.done
   const own = series.value.map((day) => ({
     date: day.date,
-    completed: Math.max(0, day.completed - others),
+    completed: Math.max(0, day.completed - outside),
   }))
-  return paceSummary(own, total, PLAN_END, today)
+  return paceSummary(own, goal.value.total, PLAN_END, today)
 })
 const days = computed(() => dailyChanges(series.value, today))
 
@@ -74,7 +75,7 @@ const mode = useSavedChoice('course-progress-mode', ['current', 'chart'], 'curre
       <span class="text-sm font-bold text-brand-700 tabular-nums">{{ overall.percent }}%</span>
     </div>
 
-    <CoursePace :pace="pace" :course="goal?.name" />
+    <CoursePace :pace="pace" :goal="goal.label" />
 
     <SegmentedTabs v-model="mode" :options="modes" label="Course progress view" />
 
@@ -82,7 +83,10 @@ const mode = useSavedChoice('course-progress-mode', ['current', 'chart'], 'curre
       <ul class="flex flex-col gap-3">
         <li v-for="row in rows" :key="row.name" class="flex flex-col gap-1.5">
           <div class="flex items-baseline justify-between gap-2 text-sm">
-            <span class="font-bold text-slate-800">{{ row.name }}</span>
+            <span>
+              <span class="font-bold text-slate-800">{{ row.name }}</span>
+              <span v-if="row.target" class="text-slate-600"> · goal {{ row.target }}%</span>
+            </span>
             <span class="text-slate-600 tabular-nums">
               {{ row.done }} of {{ row.total }} ·
               <strong class="font-bold text-slate-800">{{ row.percent }}%</strong>

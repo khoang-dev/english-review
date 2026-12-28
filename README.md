@@ -67,8 +67,8 @@ reviewed day and the day's share of course parts.
 
 `src/data/courses.json` lists the ROOT, TRUNK and BULK courses: 9 weeks each, every week with 12
 Platform parts and 4 Doc parts. The **Course progress** card shows completed / all parts, and for
-the first unfinished course the parts per day needed to finish it by 31 Jan and whether you're
-ahead of, on, or behind the target line. Toggle **Current** (per-course bars, next part) or **Chart**: parts completed per day
+the goal (all of ROOT and 50% of TRUNK, `COURSE_TARGETS` in `src/utils/plan.ts`) the parts per day
+needed to reach it by 31 Jan and whether you're ahead of, on, or behind the target line. Toggle **Current** (per-course bars, next part) or **Chart**: parts completed per day
 (against the parts/day needed), the % increase of the completed total vs. the previous day, and a
 daily log.
 

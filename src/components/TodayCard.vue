@@ -19,7 +19,7 @@ import type { Exercise } from '@/types/exercise'
 
 /**
  * What to do today, in one place: a session of due and new exercises, one daily-review day,
- * and enough course parts to finish the current course by the deadline. The first step not done yet is the current one and
+ * and enough course parts to reach the course goal by the deadline. The first step not done yet is the current one and
  * gets the only primary button.
  */
 const emit = defineEmits<{ session: [exercises: Exercise[]] }>()
@@ -50,7 +50,12 @@ const reviewedToday = computed(() => [...reviewedDays.value.values()].includes(t
 
 /* ---------- 3. Course ---------- */
 const next = computed(() => nextPart(courses.courses))
-const courseGoal = computed(() => dailyCourseGoal(courses.courses, today, PLAN_END))
+const share = computed(() => dailyCourseGoal(courses.courses, today, PLAN_END))
+const courseTitle = computed(() => {
+  const { doneToday, perDay } = share.value
+  if (!perDay) return 'Course goal reached'
+  return `Course: ${doneToday} of ${perDay} ${perDay === 1 ? 'part' : 'parts'} today`
+})
 const markingNext = computed(() => !!next.value && saving.value.has(partKey(next.value)))
 
 async function markNextDone() {
@@ -87,13 +92,9 @@ const steps = computed(() => {
     },
     {
       key: 'course',
-      title: courseGoal.value
-        ? `${courseGoal.value.course}: ${courseGoal.value.doneToday} of ${courseGoal.value.perDay} ${courseGoal.value.perDay === 1 ? 'part' : 'parts'} today`
-        : 'All course parts done',
-      detail: next.value
-        ? `Next: ${next.value.label}`
-        : 'You finished the whole course. Well done!',
-      done: !courseGoal.value || courseGoal.value.doneToday >= courseGoal.value.perDay,
+      title: courseTitle.value,
+      detail: next.value ? `Next: ${next.value.label}` : 'You finished every course. Well done!',
+      done: !next.value || share.value.doneToday >= share.value.perDay,
     },
   ]
   const current = list.find((step) => !step.done)

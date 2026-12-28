@@ -7,11 +7,11 @@ import { PLAN_END } from '@/utils/plan'
 import type { PaceSummary } from '@/utils/pace'
 import { oneDecimal } from './format'
 
-/** What it takes to finish the current course by the deadline, and an honest word on how it's going. */
+/** What it takes to reach the course goal by the deadline, and an honest word on how it's going. */
 const props = defineProps<{
   pace: PaceSummary
-  /** The course to finish first; undefined when all are done. */
-  course?: string
+  /** What to finish, e.g. 'ROOT and 50% of TRUNK'. */
+  goal: string
 }>()
 
 /** From this many parts a day, the plain number needs a word of advice with it. */
@@ -30,7 +30,7 @@ const stats = computed(() => [
 const status = computed(() => {
   const p = props.pace
   if (p.status === 'done')
-    return { good: true, icon: CheckCircleFilled, title: 'All parts completed', detail: '' }
+    return { good: true, icon: CheckCircleFilled, title: 'Goal reached, well done!', detail: '' }
 
   const advice =
     p.requiredPerDay >= HEAVY_PER_DAY
@@ -43,7 +43,7 @@ const status = computed(() => {
     return {
       good: false,
       icon: ClockCircleFilled,
-      title: `You may not finish ${props.course} by ${deadline}`,
+      title: `You may not reach it by ${deadline}`,
       detail: `${recent} Finishing on time takes ${needed.value} parts a day.${advice}`,
     }
   }
@@ -67,9 +67,7 @@ const status = computed(() => {
 </script>
 
 <template>
-  <h3 v-if="course" class="-mb-2 font-bold text-slate-900">
-    Goal: finish {{ course }} by {{ deadline }}
-  </h3>
+  <h3 class="-mb-2 font-bold text-slate-900">Goal: {{ goal }} by {{ deadline }}</h3>
   <div class="grid grid-cols-3 gap-2">
     <StatTile v-for="stat in stats" :key="stat.label" :label="stat.label" :value="stat.value" />
   </div>

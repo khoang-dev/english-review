@@ -2,6 +2,7 @@ import data from './courses.json'
 import log from './progress-log.json'
 import { needsRedo } from '@/utils/courseState'
 import { diffDays } from '@/utils/date'
+import { COURSE_TARGETS } from '@/utils/plan'
 import type { Course, CoursePart, CourseSection, CourseState, PartId } from '@/types/course'
 
 /**
@@ -36,35 +37,58 @@ export function overallProgress(courses: Course[]): PartCount {
   return count(courses.flatMap(courseParts))
 }
 
-/** The first course not finished yet: the one to aim for before the next. */
-export function currentCourse(courses: Course[]): Course | undefined {
-  return courses.find((course) => courseProgress(course).done < courseProgress(course).total)
+/** Parts of a course the plan asks for (COURSE_TARGETS). */
+function targetParts(course: Course): number {
+  return Math.ceil((courseProgress(course).total * (COURSE_TARGETS[course.name] ?? 0)) / 100)
+}
+
+export interface CourseGoal {
+  /** e.g. 'ROOT and 50% of TRUNK'. */
+  label: string
+  /** Parts done that count: beyond a course's target they don't make up for another course. */
+  done: number
+  total: number
+}
+
+/** What the plan asks for across the courses. */
+export function courseGoal(courses: Course[]): CourseGoal {
+  const targets = courses.filter((course) => targetParts(course) > 0)
+  return {
+    label: targets
+      .map(({ name }) =>
+        COURSE_TARGETS[name] === 100 ? name : `${COURSE_TARGETS[name]}% of ${name}`,
+      )
+      .join(' and '),
+    done: targets.reduce(
+      (sum, course) => sum + Math.min(targetParts(course), courseProgress(course).done),
+      0,
+    ),
+    total: targets.reduce((sum, course) => sum + targetParts(course), 0),
+  }
 }
 
 export interface DailyCourseGoal {
-  course: string
   /** Parts ticked today, in any course. */
   doneToday: number
-  /** Parts a day that finish the current course by the deadline. */
+  /** Parts a day that reach the goal by the deadline; 0 once it is reached. */
   perDay: number
 }
 
-/** Today's share of the current course; it doesn't shrink while you tick parts today. */
+/** Today's share of the goal; it doesn't shrink while you tick parts today. */
 export function dailyCourseGoal(
   courses: Course[],
   today: string,
   deadline: string,
-): DailyCourseGoal | undefined {
-  const course = currentCourse(courses)
-  if (!course) return undefined
-  const { done, total } = courseProgress(course)
-  const tickedToday = (parts: CoursePart[]) =>
-    parts.filter((part) => part.completed && part.doneOn === today).length
+): DailyCourseGoal {
+  const tickedToday = (part: CoursePart) => part.completed && part.doneOn === today
+  const leftThisMorning = courses.reduce((sum, course) => {
+    const before = courseParts(course).filter((p) => p.completed && !tickedToday(p)).length
+    return sum + Math.max(0, targetParts(course) - before)
+  }, 0)
   const daysLeft = Math.max(1, diffDays(deadline, today) + 1)
   return {
-    course: course.name,
-    doneToday: tickedToday(courses.flatMap(courseParts)),
-    perDay: Math.ceil((total - done + tickedToday(courseParts(course))) / daysLeft),
+    doneToday: courses.flatMap(courseParts).filter(tickedToday).length,
+    perDay: Math.ceil(leftThisMorning / daysLeft),
   }
 }
 

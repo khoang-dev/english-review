@@ -5,6 +5,8 @@ export const PLAN_START = '2026-10-01'
 /** The end date before the plan was extended. */
 export const PLAN_ORIGINAL_END = '2026-12-31'
 export const PLAN_END = '2027-01-31'
+/** How much of each course to finish by PLAN_END, in %; a course not listed can wait. */
+export const COURSE_TARGETS: Record<string, number> = { ROOT: 100, TRUNK: 50 }
 export const PLAN_LENGTH = diffDays(PLAN_END, PLAN_START) + 1
 
 /** Every day key of the plan, first day first. */
