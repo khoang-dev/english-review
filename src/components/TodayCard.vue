@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { message } from 'ant-design-vue'
-import { nextPart } from '@/data/courses'
+import { dailyCourseGoal, nextPart } from '@/data/courses'
 import { useProgress } from '@/composables/useProgress'
 import { useReviewDays } from '@/composables/useReviewDays'
 import { partKey, useCourses } from '@/composables/useCourses'
 import { todayKey } from '@/utils/date'
+import { PLAN_END } from '@/utils/plan'
 import { DAILY_GOAL } from '@/utils/goal'
 import AppCard from '@/components/ui/AppCard.vue'
 import ReviewBacklog from '@/components/plan/ReviewBacklog.vue'
@@ -16,7 +17,7 @@ import type { Exercise } from '@/types/exercise'
 
 /**
  * What to do today, in one place: a session of due and new exercises, one daily-review day,
- * and the next course part. The first step not done yet is the current one and
+ * and enough course parts to finish the current course by the deadline. The first step not done yet is the current one and
  * gets the only primary button.
  */
 const emit = defineEmits<{ session: [exercises: Exercise[]] }>()
@@ -47,6 +48,7 @@ const reviewedToday = computed(() => [...reviewedDays.value.values()].includes(t
 
 /* ---------- 3. Course ---------- */
 const next = computed(() => nextPart(courses.courses))
+const courseGoal = computed(() => dailyCourseGoal(courses.courses, today, PLAN_END))
 const markingNext = computed(() => !!next.value && saving.value.has(partKey(next.value)))
 
 async function markNextDone() {
@@ -83,9 +85,13 @@ const steps = computed(() => {
     },
     {
       key: 'course',
-      title: next.value ? 'Next course part' : 'All course parts done',
-      detail: next.value?.label ?? 'You finished the whole course. Well done!',
-      done: !next.value,
+      title: courseGoal.value
+        ? `${courseGoal.value.course}: ${courseGoal.value.doneToday} of ${courseGoal.value.perDay} ${courseGoal.value.perDay === 1 ? 'part' : 'parts'} today`
+        : 'All course parts done',
+      detail: next.value
+        ? `Next: ${next.value.label}`
+        : 'You finished the whole course. Well done!',
+      done: !courseGoal.value || courseGoal.value.doneToday >= courseGoal.value.perDay,
     },
   ]
   const current = list.find((step) => !step.done)

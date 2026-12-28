@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { EditOutlined } from '@ant-design/icons-vue'
-import { courseProgress, overallProgress, partsToRedo } from '@/data/courses'
+import { courseProgress, currentCourse, overallProgress, partsToRedo } from '@/data/courses'
 import { useCourses } from '@/composables/useCourses'
 import { todayKey } from '@/utils/date'
 import { dailyChanges, fillGaps, paceSummary, withToday } from '@/utils/pace'
@@ -17,7 +17,7 @@ import PartDetailModal from '@/components/PartDetailModal.vue'
 import { useSavedChoice } from '@/components/plan/useSavedChoice'
 import type { PartId } from '@/types/course'
 
-/** Completed course parts out of all parts across ROOT, TRUNK and BULK, with pace to the deadline. */
+/** Completed course parts out of all parts across ROOT, TRUNK and BULK, with the pace that finishes the current course by the deadline. */
 const today = todayKey()
 const { state, canEdit } = useCourses()
 const overall = computed(() => overallProgress(state.courses))
@@ -38,7 +38,19 @@ function openPart(id: PartId) {
 const series = computed(() =>
   fillGaps(withToday(state.snapshots, { date: today, completed: overall.value.done }), today),
 )
-const pace = computed(() => paceSummary(series.value, overall.value.total, PLAN_END, today))
+// The pace is for one course at a time: all three at once is too much to aim for
+const goal = computed(() => currentCourse(state.courses))
+const pace = computed(() => {
+  if (!goal.value) return paceSummary(series.value, overall.value.total, PLAN_END, today)
+  const { done, total } = courseProgress(goal.value)
+  // The log only has totals, and courses are done in order: take off what the others make up
+  const others = overall.value.done - done
+  const own = series.value.map((day) => ({
+    date: day.date,
+    completed: Math.max(0, day.completed - others),
+  }))
+  return paceSummary(own, total, PLAN_END, today)
+})
 const days = computed(() => dailyChanges(series.value, today))
 
 const modes = [
@@ -62,7 +74,7 @@ const mode = useSavedChoice('course-progress-mode', ['current', 'chart'], 'curre
       <span class="text-sm font-bold text-brand-700 tabular-nums">{{ overall.percent }}%</span>
     </div>
 
-    <CoursePace :pace="pace" />
+    <CoursePace :pace="pace" :course="goal?.name" />
 
     <SegmentedTabs v-model="mode" :options="modes" label="Course progress view" />
 

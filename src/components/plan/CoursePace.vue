@@ -7,8 +7,12 @@ import { PLAN_END } from '@/utils/plan'
 import type { PaceSummary } from '@/utils/pace'
 import { oneDecimal } from './format'
 
-/** What it takes to finish the course by the deadline, and an honest word on how it's going. */
-const props = defineProps<{ pace: PaceSummary }>()
+/** What it takes to finish the current course by the deadline, and an honest word on how it's going. */
+const props = defineProps<{
+  pace: PaceSummary
+  /** The course to finish first; undefined when all are done. */
+  course?: string
+}>()
 
 /** From this many parts a day, the plain number needs a word of advice with it. */
 const HEAVY_PER_DAY = 10
@@ -39,7 +43,7 @@ const status = computed(() => {
     return {
       good: false,
       icon: ClockCircleFilled,
-      title: `You may not finish by ${deadline}`,
+      title: `You may not finish ${props.course} by ${deadline}`,
       detail: `${recent} Finishing on time takes ${needed.value} parts a day.${advice}`,
     }
   }
@@ -63,6 +67,9 @@ const status = computed(() => {
 </script>
 
 <template>
+  <h3 v-if="course" class="-mb-2 font-bold text-slate-900">
+    Goal: finish {{ course }} by {{ deadline }}
+  </h3>
   <div class="grid grid-cols-3 gap-2">
     <StatTile v-for="stat in stats" :key="stat.label" :label="stat.label" :value="stat.value" />
   </div>

@@ -1,6 +1,7 @@
 import data from './courses.json'
 import log from './progress-log.json'
 import { needsRedo } from '@/utils/courseState'
+import { diffDays } from '@/utils/date'
 import type { Course, CoursePart, CourseSection, CourseState, PartId } from '@/types/course'
 
 /**
@@ -33,6 +34,38 @@ export function courseProgress(course: Course): PartCount {
 
 export function overallProgress(courses: Course[]): PartCount {
   return count(courses.flatMap(courseParts))
+}
+
+/** The first course not finished yet: the one to aim for before the next. */
+export function currentCourse(courses: Course[]): Course | undefined {
+  return courses.find((course) => courseProgress(course).done < courseProgress(course).total)
+}
+
+export interface DailyCourseGoal {
+  course: string
+  /** Parts ticked today, in any course. */
+  doneToday: number
+  /** Parts a day that finish the current course by the deadline. */
+  perDay: number
+}
+
+/** Today's share of the current course; it doesn't shrink while you tick parts today. */
+export function dailyCourseGoal(
+  courses: Course[],
+  today: string,
+  deadline: string,
+): DailyCourseGoal | undefined {
+  const course = currentCourse(courses)
+  if (!course) return undefined
+  const { done, total } = courseProgress(course)
+  const tickedToday = (parts: CoursePart[]) =>
+    parts.filter((part) => part.completed && part.doneOn === today).length
+  const daysLeft = Math.max(1, diffDays(deadline, today) + 1)
+  return {
+    course: course.name,
+    doneToday: tickedToday(courses.flatMap(courseParts)),
+    perDay: Math.ceil((total - done + tickedToday(courseParts(course))) / daysLeft),
+  }
 }
 
 export interface PartRef extends PartId {
