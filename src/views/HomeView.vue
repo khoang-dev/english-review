@@ -15,10 +15,11 @@ import TodayCard from '@/components/TodayCard.vue'
 import KnowledgeSummary from '@/components/KnowledgeSummary.vue'
 import PlanGrid from '@/components/PlanGrid.vue'
 import PracticeDrawer from '@/components/practice/PracticeDrawer.vue'
+import WeekReview from '@/components/plan/WeekReview.vue'
 import SessionDrawer from '@/components/practice/SessionDrawer.vue'
 import type { Exercise, ExerciseSet } from '@/types/exercise'
 
-/** The Plan page: where you are, what to do today, then course, mistakes or calendar. */
+/** The Plan page: where you are, what to do today, then course, week, mistakes or calendar. */
 const { practiceDays, goalDays, reviewedDays, doneToday } = useProgress()
 const reviewedSet = computed(() => new Set(reviewedDays.value.keys()))
 
@@ -38,10 +39,11 @@ const currentStreak = computed(() => countStreak(countedDays.value, today))
 
 const tabs = [
   { value: 'course' as const, label: 'Course' },
+  { value: 'week' as const, label: 'Week' },
   { value: 'mistakes' as const, label: 'Mistakes' },
   { value: 'calendar' as const, label: 'Calendar' },
 ]
-const tab = useSavedChoice('plan-tab', ['course', 'mistakes', 'calendar'], 'course')
+const tab = useSavedChoice('plan-tab', ['course', 'week', 'mistakes', 'calendar'], 'course')
 
 const drawer = ref<{ open: boolean; title: string; set: ExerciseSet | null }>({
   open: false,
@@ -53,7 +55,15 @@ function practice(title: string, set: ExerciseSet) {
   drawer.value = { open: true, title, set }
 }
 
-const session = ref<{ open: boolean; exercises: Exercise[] }>({ open: false, exercises: [] })
+const session = ref<{ open: boolean; title: string; exercises: Exercise[] }>({
+  open: false,
+  title: '',
+  exercises: [],
+})
+
+function startSession(title: string, exercises: Exercise[]) {
+  session.value = { open: true, title, exercises }
+}
 
 const allExercises = computed(() => mergeExercises(lessons.map(getExercises)))
 </script>
@@ -69,13 +79,19 @@ const allExercises = computed(() => mergeExercises(lessons.map(getExercises)))
         :done-today="doneToday"
         :lesson-count="lessons.length"
       />
-      <TodayCard @session="session = { open: true, exercises: $event }" />
+      <TodayCard @session="startSession(`Today's session`, $event)" />
     </div>
 
     <div class="flex min-w-0 flex-col gap-4">
       <SegmentedTabs v-model="tab" :options="tabs" label="Plan details" />
 
       <CourseProgress v-if="tab === 'course'" />
+
+      <WeekReview
+        v-else-if="tab === 'week'"
+        :counted-days="countedDays"
+        @session="startSession('Hardest to remember', $event)"
+      />
 
       <template v-else-if="tab === 'mistakes'">
         <KnowledgeSummary
@@ -97,7 +113,11 @@ const allExercises = computed(() => mergeExercises(lessons.map(getExercises)))
       </AppCard>
     </div>
 
-    <SessionDrawer v-model:open="session.open" :exercises="session.exercises" />
+    <SessionDrawer
+      v-model:open="session.open"
+      :title="session.title"
+      :exercises="session.exercises"
+    />
     <PracticeDrawer v-model:open="drawer.open" :title="drawer.title" :set="drawer.set" />
   </div>
 </template>

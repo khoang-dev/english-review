@@ -63,6 +63,13 @@ reviewed day and the day's share of course parts.
 **Set a daily reminder** adds a repeating event to Google Calendar or downloads a calendar file
 (`src/utils/reminder.ts`); the app itself sends no notifications.
 
+## Week review
+
+The **Week** tab of the plan page (`src/components/plan/WeekReview.vue`, `src/utils/week.ts`) shows
+the days of this week that reached the daily goal and the course parts done, next to last week.
+Below, from all answers so far: the mistake types answered wrong most, and the 10 exercises missed
+most that aren't right 3 times in a row yet, with a session of just those.
+
 ## Course progress
 
 `src/data/courses.json` lists the ROOT, TRUNK and BULK courses: 9 weeks each, every week with 12

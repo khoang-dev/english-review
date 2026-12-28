@@ -95,6 +95,7 @@ declare module 'vue' {
     TodayCard: typeof import('./components/TodayCard.vue')['default']
     TodayTask: typeof import('./components/plan/TodayTask.vue')['default']
     VocabularyReview: typeof import('./components/VocabularyReview.vue')['default']
+    WeekReview: typeof import('./components/plan/WeekReview.vue')['default']
     WordCard: typeof import('./components/review/WordCard.vue')['default']
     WordList: typeof import('./components/review/WordList.vue')['default']
     WordRun: typeof import('./components/game/WordRun.vue')['default']

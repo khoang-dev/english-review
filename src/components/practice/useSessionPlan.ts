@@ -32,5 +32,5 @@ export function useSessionPlan() {
     return interleave([...plan.value.due, ...plan.value.fresh])
   }
 
-  return { plan, start }
+  return { all, plan, start }
 }
