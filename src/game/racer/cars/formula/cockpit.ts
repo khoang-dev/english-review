@@ -122,7 +122,7 @@ function addSteeringWheel(add: Add, looks: Looks) {
 
 function addHalo(add: Add, looks: Looks) {
   const right: Point[] = [
-    [0.2, 0.6, 0.37],
+    [0.195, 0.53, 0.42],
     [0.262, 0.725, 0.28],
     [0.29, 0.815, 0.13],
     [0.29, 0.865, -0.08],
@@ -225,7 +225,7 @@ function addMirrors(add: Add, looks: Looks) {
   )
 }
 
-/** Camera on the air box, the highest point of the car, and an aerial on the nose. */
+/** Camera on the air box, the highest point of the car. */
 function addCamera(add: Add, looks: Looks) {
   const top = cover.at(cover.row(0.42), 0).y
   add(

@@ -1,5 +1,6 @@
-import { BoxGeometry, CatmullRomCurve3, Vector3 } from 'three'
+import { BoxGeometry, CatmullRomCurve3, MeshStandardMaterial, Vector3 } from 'three'
 import type { Material } from 'three'
+import { softBox } from '../../kit/geometry'
 import type { Trims } from '../../kit/materials'
 import { shift } from './form'
 import { frame, rimLoop } from './frame'
@@ -22,7 +23,7 @@ const MOUTH: Opening = {
 export function blade(points: Flat[], y: number): Vector3[] {
   const right = points.map(([x, z]) => new Vector3(x, y, z))
   const left = points.slice(1).map(([x, z]) => new Vector3(-x, y, z))
-  return new CatmullRomCurve3([...left.reverse(), ...right], false, 'centripetal').getPoints(52)
+  return new CatmullRomCurve3([...left.reverse(), ...right], false, 'centripetal').getPoints(38)
 }
 
 /** Thinner towards both ends of a bumper. */
@@ -32,17 +33,26 @@ export const tapered = (t: number) => {
 }
 
 export function buildFront(parts: Parts, coat: Material, stripes: Material, trims: Trims) {
+  const glass = new MeshStandardMaterial({
+    color: '#dce8f6',
+    roughness: 0.04,
+    transparent: true,
+    opacity: 0.2,
+    depthWrite: false,
+  })
   const {
     coat: skin,
     stripes: lines,
+    inner,
     face,
   } = frame(-1, MOUTH, {
-    roll: [0.024, 0.02],
+    roll: [0.03, 0.018],
     lip: 0.01,
-    depth: 0.16,
+    depth: 0.17,
   })
   parts.both(coat, skin)
   parts.both(stripes, lines)
+  parts.both(trims.dark, inner)
   const facing = (x: number, y: number, back: number): Spot =>
     bend({ at: new Vector3(x, y, face + back), up: new Vector3(0, 0, -1) })
 
@@ -60,25 +70,25 @@ export function buildFront(parts: Parts, coat: Material, stripes: Material, trim
   // Grille: thin bars across, thinner ones upright, all in the dark
   parts.add(
     trims.dark,
-    fill(rimLoop(MOUTH, -0.012), (x, y) => facing(x, y, 0.15), 1),
+    fill(rimLoop(MOUTH, -0.012), (x, y) => facing(x, y, 0.165), 1),
   )
   const middle = (MOUTH.low + MOUTH.high(0)) / 2
   const tall = MOUTH.high(0) - MOUTH.low
   for (const y of steps(MOUTH.low + 0.02, MOUTH.high(0) - 0.026, 8))
     parts.add(
       trims.gloss,
-      bent(new BoxGeometry(1.52, 0.0065, 0.022, 10).translate(0, y, face + 0.105)),
+      bent(new BoxGeometry(1.5, 0.0065, 0.022, 10).translate(0, y, face + 0.143)),
     )
-  for (const x of steps(-0.72, 0.72, 24))
+  for (const x of steps(-0.7, 0.7, 24))
     parts.add(
       trims.gloss,
-      bent(new BoxGeometry(0.004, tall, 0.012).translate(x, middle, face + 0.115)),
+      bent(new BoxGeometry(0.004, tall - 0.03, 0.012).translate(x, middle, face + 0.15)),
     )
 
   // Two lamps each side; they look straight ahead whatever the bend of the nose
   for (const x of [0.655, 0.475]) {
     const y = middle - 0.004
-    const z = face + shift(x, y, face) + 0.052
+    const z = face + shift(x, y, face) + 0.048
     parts.both(
       trims.chrome,
       round(
@@ -92,18 +102,47 @@ export function buildFront(parts: Parts, coat: Material, stripes: Material, trim
           [0.088, -0.05],
         ],
         -1,
-        28,
+        22,
       ).translate(x, y, z),
     )
+    // A stepped reflector with the bulb behind a cap, under a dome of glass
     parts.both(
       trims.headlight,
       round(
         [
-          [0, 0.016],
-          [0.022, 0.0145],
-          [0.044, 0.009],
-          [0.058, 0.002],
-          [0.066, -0.005],
+          [0.066, -0.002],
+          [0.058, -0.012],
+          [0.056, -0.011],
+          [0.046, -0.021],
+          [0.044, -0.02],
+          [0.03, -0.029],
+          [0, -0.032],
+        ],
+        -1,
+      ).translate(x, y, z),
+    )
+    parts.both(
+      trims.chrome,
+      round(
+        [
+          [0.019, -0.034],
+          [0.018, -0.012],
+          [0.011, -0.005],
+          [0, -0.003],
+        ],
+        -1,
+        14,
+      ).translate(x, y, z),
+    )
+    parts.both(
+      glass,
+      round(
+        [
+          [0.067, 0.001],
+          [0.056, 0.0085],
+          [0.036, 0.0145],
+          [0.016, 0.0175],
+          [0, 0.018],
         ],
         -1,
       ).translate(x, y, z),
@@ -164,13 +203,7 @@ export function buildFront(parts: Parts, coat: Material, stripes: Material, trim
   )
   parts.add(trims.chrome, sweep(path, oval(0.04, 0.094, 3), tapered))
   for (const x of [-0.36, 0.36])
-    parts.add(
-      trims.chrome,
-      sweep(
-        steps(0.385, 0.515, 5).map((y) => new Vector3(x, y, -2.362)),
-        [[0, 0]],
-      ),
-    )
+    parts.add(trims.chrome, softBox(0.05, 0.14, 0.05, 0.022, 2).translate(x, 0.45, -2.362))
 
   // Small round lamps under the bumper, and a dark lip that keeps the nose down
   const lampY = 0.362
@@ -185,7 +218,7 @@ export function buildFront(parts: Parts, coat: Material, stripes: Material, trim
       ],
       -1,
       18,
-    ).translate(lampX, lampY, face + shift(lampX, lampY, face)),
+    ).translate(lampX, lampY, face + shift(lampX, lampY, face) - 0.007),
   )
   parts.both(
     trims.chrome,
@@ -198,28 +231,28 @@ export function buildFront(parts: Parts, coat: Material, stripes: Material, trim
       ],
       -1,
       18,
-    ).translate(lampX, lampY, face + shift(lampX, lampY, face)),
+    ).translate(lampX, lampY, face + shift(lampX, lampY, face) - 0.007),
   )
   const lip = blade(
     [
-      [0, -2.262],
-      [0.36, -2.256],
-      [0.62, -2.236],
-      [0.79, -2.176],
-      [0.845, -2.08],
-      [0.862, -1.92],
+      [0, -2.272],
+      [0.36, -2.266],
+      [0.62, -2.244],
+      [0.775, -2.18],
+      [0.83, -2.06],
+      [0.856, -1.9],
     ],
-    0.262,
+    0.278,
   )
   parts.add(
     trims.plastic,
     sweep(lip, [
-      [-0.012, 0.075],
-      [0.004, 0.075],
-      [0.016, 0],
-      [0.03, -0.062],
-      [0.024, -0.07],
-      [-0.012, -0.04],
+      [-0.012, 0.03],
+      [0.004, 0.03],
+      [0.012, 0],
+      [0.026, -0.036],
+      [0.02, -0.042],
+      [-0.012, -0.03],
     ]),
   )
 }

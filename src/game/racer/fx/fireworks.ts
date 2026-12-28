@@ -1,13 +1,14 @@
 import { Color, MathUtils, Vector3 } from 'three'
-import { frameAt } from '../track'
+import { landAt, pointAt, RAIL_X, roadHeight } from '../track'
 import type { Lights } from './lights'
 import { KIND, TINT } from './lights'
+import { CANNONS } from './paper'
 import { Piece } from './pool'
 
 type Shell = 'ball' | 'two' | 'willow' | 'ring' | 'palm'
 
 interface Shot {
-  /** Seconds after the start. */
+  /** Seconds after the start; less than 0 is already on its way up. */
   at: number
   kind: Shell
   color: string
@@ -19,21 +20,25 @@ interface Shot {
 
 const GOLD = '#ffb648'
 
-/** First shots right in front, wide ones as the camera goes round, a finale of willows. */
+/**
+ * The first ones burst low between the houses, right in front of the car, then come big ones over
+ * the roofs, and low ones again at the end of the street, where the car stops.
+ */
 const SHOW: Shot[] = [
-  { at: 0.2, kind: 'ball', color: '#ff3f8e', second: GOLD, place: [330, -34, 105], size: 46 },
-  { at: 0.9, kind: 'two', color: '#37c8ff', second: '#ff4fa3', place: [380, 48, 128], size: 54 },
-  { at: 1.7, kind: 'willow', color: GOLD, second: GOLD, place: [350, 4, 138], size: 46 },
-  { at: 2.3, kind: 'ring', color: '#9d7bff', second: '#4fe3ff', place: [310, -72, 98], size: 40 },
-  { at: 2.9, kind: 'ball', color: '#43f0b4', second: '#ffffff', place: [400, 92, 118], size: 52 },
-  { at: 3.7, kind: 'palm', color: '#ff8b3d', second: GOLD, place: [340, -18, 118], size: 58 },
-  { at: 4.3, kind: 'two', color: '#ff3f8e', second: '#8f7bff', place: [420, 150, 135], size: 60 },
-  { at: 4.8, kind: 'ball', color: '#4fd2ff', second: '#ffffff', place: [360, -120, 125], size: 50 },
-  { at: 5.6, kind: 'willow', color: GOLD, second: '#ffe2a8', place: [370, 44, 145], size: 54 },
-  { at: 6.1, kind: 'ring', color: '#ff5f9e', second: GOLD, place: [320, -52, 112], size: 44 },
-  { at: 6.7, kind: 'willow', color: '#ffc766', second: GOLD, place: [360, -90, 140], size: 52 },
-  { at: 7.1, kind: 'two', color: '#b18cff', second: '#ff4fa3', place: [350, 8, 122], size: 64 },
-  { at: 7.4, kind: 'willow', color: GOLD, second: '#fff0c8', place: [390, 100, 150], size: 60 },
+  { at: -0.75, kind: 'ball', color: '#ff3f8e', second: GOLD, place: [125, -5, 52], size: 30 },
+  { at: -0.35, kind: 'two', color: '#37c8ff', second: '#ff4fa3', place: [165, 6, 62], size: 34 },
+  { at: 0.2, kind: 'willow', color: GOLD, second: GOLD, place: [195, 0, 70], size: 36 },
+  { at: 0.9, kind: 'ball', color: '#43f0b4', second: '#ffffff', place: [235, -7, 60], size: 32 },
+  { at: 1.5, kind: 'two', color: '#9d7bff', second: '#4fe3ff', place: [380, 60, 150], size: 72 },
+  { at: 2.3, kind: 'palm', color: '#ff8b3d', second: GOLD, place: [350, 6, 50], size: 30 },
+  { at: 3.3, kind: 'ring', color: '#ff5f9e', second: GOLD, place: [300, -6, 46], size: 20 },
+  { at: 3.9, kind: 'ball', color: '#4fd2ff', second: '#ffffff', place: [410, 4, 48], size: 27 },
+  { at: 4.4, kind: 'willow', color: GOLD, second: '#ffe2a8', place: [360, -80, 150], size: 76 },
+  { at: 5, kind: 'two', color: '#b18cff', second: '#ff4fa3', place: [400, -4, 46], size: 28 },
+  { at: 5.8, kind: 'ball', color: '#ff3f8e', second: '#8f7bff', place: [430, 8, 52], size: 30 },
+  { at: 6.5, kind: 'willow', color: '#ffc766', second: GOLD, place: [410, 0, 58], size: 32 },
+  { at: 7.1, kind: 'two', color: '#43f0b4', second: '#ffffff', place: [420, -9, 46], size: 27 },
+  { at: 7.6, kind: 'willow', color: GOLD, second: '#fff0c8', place: [400, 6, 60], size: 36 },
 ]
 
 const pack = (color: Color) =>
@@ -53,21 +58,62 @@ export class Fireworks {
   ) {}
 
   celebrate(s: number) {
-    const { position, forward, right } = frameAt(s)
-    const ahead = new Vector3(forward.x, 0, forward.z).normalize()
-    const side = new Vector3(right.x, 0, right.z).normalize()
     SHOW.forEach((shot, i) => {
       if (this.calm && i % 2) return
-      const [far, across, height] = shot.place
-      this.burst.copy(position).addScaledVector(ahead, far).addScaledVector(side, across)
-      this.burst.y += height
+      const [ahead, side, height] = shot.place
+      landAt(s + ahead, side, roadHeight(s + ahead) + height, this.burst)
       this.fire(shot)
     })
+    for (const { ahead, at } of CANNONS)
+      for (const side of [-1, 1]) this.fountain(s + ahead, side * (RAIL_X + 0.6), at)
+  }
+
+  /** Golden sparks shoot up next to a confetti cannon. */
+  private fountain(s: number, x: number, at: number) {
+    const { piece, lights, burst } = this
+    const gold = this.color.set(GOLD)
+    pointAt(s, x, 0.4, burst)
+    piece.drag = 0.7
+    piece.gravity = 9
+    const count = Math.round((this.calm ? 30 : 130) * this.amount)
+    for (let i = 0; i < count; i++) {
+      piece.place.copy(burst)
+      piece.speed.set(
+        MathUtils.randFloatSpread(4),
+        MathUtils.randFloat(11, 23),
+        MathUtils.randFloatSpread(4),
+      )
+      piece.delay = at + (i / count) ** 1.5 * 2.2
+      piece.life = MathUtils.randFloat(0.8, 1.9)
+      lights.add(piece, KIND.streak, gold, 8, 0.05, 0.15, TINT.glitter)
+    }
+    if (this.calm) return
+    // The cannon next to it flashes and throws streaks of light over the road
+    piece.delay = at
+    piece.gravity = 5
+    for (let i = 0; i < 16 * this.amount; i++) {
+      piece.place.copy(burst)
+      piece.speed.set(
+        MathUtils.randFloatSpread(9) - Math.sign(x) * 9,
+        MathUtils.randFloat(14, 34),
+        MathUtils.randFloatSpread(9),
+      )
+      piece.life = MathUtils.randFloat(0.4, 0.8)
+      this.second.set(i % 2 ? '#ff4fa3' : '#4fe3ff')
+      lights.add(piece, KIND.streak, this.second, 7, 0.05, 0.12)
+    }
+    piece.speed.set(0, 0, 0)
+    piece.gravity = 0
+    piece.life = 0.8
+    lights.add(piece, KIND.glow, gold, 2.6, 2.5, 8)
+    piece.life = 0.3
+    lights.add(piece, KIND.glow, gold.set('#fff1d0'), 6, 0.6, 2.4)
   }
 
   private fire({ at, kind, color, second, size }: Shot) {
     const { piece, lights, burst } = this
     const RISE = 1.15
+    const CLIMB = 70
     const main = this.color.set(color)
     this.second.set(second)
     piece.carry = 0
@@ -78,9 +124,9 @@ export class Fireworks {
     piece.gravity = 0
     const reach = (1 - Math.exp(-piece.drag * RISE)) / piece.drag
     piece.place.copy(burst)
-    piece.place.y -= 88
-    piece.speed.set(0, 88 / reach, 0)
-    lights.add(piece, KIND.streak, main.set(GOLD), 2.2, 0.32, 0.4, TINT.glitter)
+    piece.place.y -= CLIMB
+    piece.speed.set(0, CLIMB / reach, 0)
+    lights.add(piece, KIND.streak, main.set(GOLD), 2.2, size * 0.005, 0.4, TINT.glitter)
     main.set(color)
 
     piece.delay = at + RISE
@@ -90,7 +136,7 @@ export class Fireworks {
       piece.life = 0.5
       lights.add(piece, KIND.glow, main, 0.5, size * 0.7, size * 1.9)
       piece.life = 0.22
-      lights.add(piece, KIND.glow, main.set('#ffffff'), 3, 4, 12)
+      lights.add(piece, KIND.glow, main.set('#ffffff'), 3, size * 0.06, size * 0.2)
       main.set(color)
     }
 
@@ -128,7 +174,7 @@ export class Fireworks {
         KIND.streak,
         inner ? this.second : main,
         heavy ? 2 : 2.8,
-        kind === 'palm' ? 0.6 : 0.34,
+        size * (kind === 'palm' ? 0.009 : 0.0055),
         tail,
         tint,
         pack(this.second),

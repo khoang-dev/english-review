@@ -69,13 +69,14 @@ const vertexShader = /* glsl */ `
     width = max(width, dotAt(-view.z) * 2.0);
     view += side * position.x * width;
 
-    float fade = pow(1.0 - u, 1.6) * smoothstep(0.0, 0.03, u) * smoothstep(0.7, 2.4, -view.z);
+    float fade = pow(1.0 - u, 2.0) * smoothstep(0.0, 0.03, u) * smoothstep(0.7, 2.4, -view.z);
     if (tail) {
       vColor = mix(vec3(1.0, 0.03, 0.025), vec3(1.0, 0.13, 0.05), uBurn * 0.8)
-        * (1.7 + uBurn * 1.5) * smoothstep(0.0, 0.5, uNight);
+        * (1.4 + uBurn * 1.1) * smoothstep(0.0, 0.5, uNight);
     } else {
       vColor = mix(vec3(0.3, 0.34, 1.0), vec3(0.85, 0.2, 0.9), smoothstep(0.0, 0.35, u));
-      vColor = mix(vColor, vec3(1.0, 0.4, 0.12), smoothstep(0.35, 0.9, u)) * 1.1 * uBurn;
+      vColor = mix(vColor, vec3(1.0, 0.4, 0.12), smoothstep(0.35, 0.9, u))
+        * 0.6 * uBurn * smoothstep(0.0, 0.18, u);
     }
     vColor *= fade * through(-view.z);
     vAt = vec4(position.x, d, tail ? 0.0 : 1.0, seed);

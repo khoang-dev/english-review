@@ -43,6 +43,9 @@ export class CameraRig {
   private angle = 0
   private height = 1.25
   private held = false
+  /** Seconds the round view still looks up to the fireworks. */
+  private fireworks = 0
+  private lift = 0
 
   private side = 0
   private back = 0
@@ -68,13 +71,15 @@ export class CameraRig {
   }
 
   /** Circle the car, starting at `angle`: 0 is behind it, half a turn in front. */
-  startShow(angle: number, height: number, seconds: number) {
+  startShow(angle: number, height: number, seconds: number, fireworks = 0) {
+    this.fireworks = fireworks
     this.angle = angle
     this.height = height
     this.fly(0, seconds)
   }
 
   startChase(seconds: number) {
+    this.fireworks = 0
     this.fly(1, seconds)
   }
 
@@ -142,6 +147,9 @@ export class CameraRig {
     pointAt(driver.s, driver.x, 0.62, show.target)
     show.eye.set(Math.sin(turn), 0, Math.cos(turn)).multiplyScalar(distance).add(show.target)
     show.eye.y += this.height * (distance / 7) - 0.3
+    this.fireworks -= dt
+    this.lift += ((this.fireworks > 0 ? distance * 0.16 : 0) - this.lift) * smooth(0.9, dt)
+    show.target.y += this.lift
     show.fov = SHOW_FOV
   }
 

@@ -1,4 +1,4 @@
-import { CanvasTexture, MeshStandardMaterial, SRGBColorSpace, Vector3 } from 'three'
+import { CanvasTexture, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three'
 import type { Material } from 'three'
 import { softBox } from '../../kit/geometry'
 import type { Trims } from '../../kit/materials'
@@ -23,9 +23,9 @@ const LAMPS = [0.695, 0.57, 0.445]
 const LAMP = { width: 0.092, low: 0.7, high: 0.878 }
 
 /** Ends of the exhaust pipes, two at each side. */
-export const PIPES = [-0.625, -0.53, 0.53, 0.625].map((x) => new Vector3(x, 0.302, 2.352))
+export const PIPES = [-0.625, -0.53, 0.53, 0.625].map((x) => new Vector3(x, 0.338, 2.335))
 /** The outer lamp on the right. */
-export const OUTER = place(LAMPS[0]!, (LAMP.low + LAMP.high) / 2, 2.335)
+export const OUTER = place(LAMPS[0]!, (LAMP.low + LAMP.high) / 2, 2.325)
 
 /** A number plate for this game. */
 function createPlate(): MeshStandardMaterial {
@@ -56,14 +56,16 @@ export function buildRear(parts: Parts, coat: Material, stripes: Material, trims
   const {
     coat: skin,
     stripes: lines,
+    inner,
     face,
   } = frame(1, PANEL, {
-    roll: [0.022, 0.012],
+    roll: [0.03, 0.012],
     lip: 0.008,
     depth: 0.05,
   })
   parts.both(coat, skin)
   parts.both(stripes, lines)
+  parts.both(trims.gloss, inner)
   const facing = (x: number, y: number, out: number): Spot =>
     bend({ at: new Vector3(x, y, face + out), up: new Vector3(0, 0, 1) })
 
@@ -111,7 +113,7 @@ export function buildRear(parts: Parts, coat: Material, stripes: Material, trims
         const out = 0.013 * (1 - (0.8 * u) ** 4) * (1 - (0.85 * v) ** 2)
         return facing(x + u * (w - 0.004), centre + (v * third) / 2, -0.03 + out).at
       }
-      parts.both(trims.taillight, sheet(lens, steps(-1, 1, 4), steps(-1, 1, 4)))
+      parts.both(trims.taillight, sheet(lens, steps(-1, 1, 4), steps(-1, 1, 2)))
     }
   }
 
@@ -152,22 +154,16 @@ export function buildRear(parts: Parts, coat: Material, stripes: Material, trims
   )
   parts.add(trims.chrome, sweep(path, oval(0.042, 0.098, 3), tapered))
   const plate = createPlate()
-  const plateAt = (u: number, v: number) => {
-    const y = 0.455 + v * 0.068
-    return new Vector3(u * 0.136, y, face + shift(0, y, face) + 0.012)
-  }
-  const board = sheet(plateAt, [-1, 1], [-1, 1])
-  const uv = [0, 0, 0, 1, 1, 1, 1, 0]
-  board.setAttribute('uv', board.getAttribute('position').clone())
-  parts.add(plate, plated(board, uv))
+  const plateZ = face + shift(0, 0.482, face)
+  parts.add(plate, new PlaneGeometry(0.272, 0.136).rotateX(0.1).translate(0, 0.482, plateZ + 0.014))
   parts.add(
     trims.chrome,
     bead(
       outline([
-        [-0.142, 0.381, 0.012],
-        [0.142, 0.381, 0.012],
-        [0.142, 0.529, 0.012],
-        [-0.142, 0.529, 0.012],
+        [-0.142, 0.408, 0.012],
+        [0.142, 0.408, 0.012],
+        [0.142, 0.556, 0.012],
+        [-0.142, 0.556, 0.012],
       ]).map(([x, y]) => ({
         at: new Vector3(x, y, face + shift(0, y, face) + 0.008),
         up: new Vector3(0, 0, 1),
@@ -184,7 +180,7 @@ export function buildRear(parts: Parts, coat: Material, stripes: Material, trims
       trims.chrome,
       round(
         [
-          [0.034, -0.42],
+          [0.034, -0.3],
           [0.036, -0.004],
           [0.034, 0],
           [0.031, -0.002],
@@ -208,21 +204,7 @@ export function buildRear(parts: Parts, coat: Material, stripes: Material, trims
   }
   parts.add(
     trims.plastic,
-    softBox(0.8, 0.15, 0.5, 0.04, 1).translate(0, 0.33, 2),
+    softBox(0.8, 0.15, 0.5, 0.04, 1).translate(0, 0.375, 2),
     softBox(1.2, 0.09, 0.09, 0.04, 1).translate(0, 0.36, 1.335),
   )
-}
-
-/** Gives the four corners of a flat board their place in the picture. */
-function plated(board: ReturnType<typeof sheet>, uv: number[]) {
-  const position = board.getAttribute('position')
-  const map = board.getAttribute('uv').clone()
-  const values = new Float32Array(position.count * 2)
-  for (let i = 0; i < position.count; i++) {
-    values[i * 2] = position.getX(i) > 0 ? 1 : 0
-    values[i * 2 + 1] = position.getY(i) > 0.455 ? 1 : 0
-  }
-  void uv
-  void map
-  return board
 }

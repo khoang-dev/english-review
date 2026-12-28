@@ -97,8 +97,8 @@ const FASTEST = 84
 const LIGHTS = [1.5, 2.3, 3.1, 3.9]
 /** Places the picture is warmed up at, so that nothing stutters when they come into view. */
 const PREVIEW = [440, 1100, 1590, 1800, 2010, 2360, 3000, 3300, 3700, 4300, 4640]
-/** Metres from which cars are drawn in less detail. */
-const FAR = 45
+/** Metres from which cars are drawn in less detail, on phones and on larger screens. */
+const FAR = { phone: 24, screen: 45 }
 const RIVAL_CARS: CarId[] = [
   'supercar',
   'muscle',
@@ -244,7 +244,7 @@ export function createRacerEngine(
         : hidden,
     )
     if (!near) return
-    simplify(entry, distance > FAR)
+    simplify(entry, distance > (detail.phone ? FAR.phone : FAR.screen))
     matrixAt(driver.s, driver.x, lift, driver.yaw, matrix)
     model.group.position.setFromMatrixPosition(matrix)
     model.group.quaternion.setFromRotationMatrix(matrix)
@@ -313,7 +313,7 @@ export function createRacerEngine(
       clock = 0
       effects?.celebrate(FINISH + 70)
       audio.finish(place)
-      rig.startShow(0.35, 0.9, detail.calm ? 0 : 3)
+      rig.startShow(0.35, 0.75, detail.calm ? 0 : 3, 12)
     },
   })
 
@@ -392,7 +392,7 @@ export function createRacerEngine(
       for (const wheel of car.wheels) {
         if (wheel.front) continue
         wheel.steer.getWorldPosition(tyre).y -= wheel.radius * 0.8
-        effects?.smoke(tyre, Math.min(1, race.sliding))
+        effects?.smoke(tyre, Math.min(1, race.sliding) * 0.55)
       }
     }
 
@@ -409,6 +409,7 @@ export function createRacerEngine(
       boost: race.boost,
       tunnel: tunnelAt(player.s),
       idle: mode !== 'race',
+      progress: race.progressOf(player),
     })
     stateDue -= dt
     if (mode !== 'garage' && stateDue <= 0) {

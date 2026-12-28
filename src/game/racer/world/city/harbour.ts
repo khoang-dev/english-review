@@ -1,5 +1,5 @@
 import { AdditiveBlending, DoubleSide, Mesh, PlaneGeometry, Vector3 } from 'three'
-import { landAt } from '../../track'
+import { landAt, ROAD_HALF } from '../../track'
 import { Dice } from './dice'
 import { groundAt } from './ground'
 import type { Kit } from './houses'
@@ -34,12 +34,12 @@ export function buildHarbour({ walls, shapes, glows, tubes }: Kit) {
     accent: { kind: 'none', color: '#000', power: 0 },
   }
   for (const side of SIDES) {
-    const cuts = [0, 16, 45, 90, 140, 210, 300, 420, 600, 850, 1150, ENDS]
+    const cuts = [0, ROAD_HALF, 16, 45, 90, 140, 210, 300, 420, 600, 850, 1150, ENDS]
     cuts.slice(1).forEach((far, i) => {
       const near = cuts[i]!
       const [a, b] = side < 0 ? [-far, -near] : [near, far]
-      const top = (x: number) => groundAt(EDGE, x || side)
-      const high = Math.max(top(a), top(b))
+      const top = (x: number, inwards: number) => groundAt(EDGE, x + inwards * 0.1)
+      const high = Math.max(top(a, 1), top(b, -1))
       const beside = { side, from: EDGE, to: EDGE, level: high }
       const one: Look = { ...arches, floor: high - QUAY }
       walls.add(at(a, 0), at(b, 0), QUAY, high, one, dice.next(), { beside })

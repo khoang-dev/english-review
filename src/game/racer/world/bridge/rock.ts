@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, MeshStandardMaterial, Vector3 } from 'three'
 import type { Texture } from 'three'
+import { shared } from '../../shared'
 
 /** Rock with grass on its ledges, and the net of points that it is made from. */
 
@@ -18,6 +19,8 @@ export function createRock(grain: Texture): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ roughness: 0.92 })
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uGrain = { value: grain }
+    shader.uniforms.uHorizon = shared.uHorizon
+    shader.uniforms.uNight = shared.uNight
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -37,6 +40,8 @@ export function createRock(grain: Texture): MeshStandardMaterial {
         '#include <common>',
         `#include <common>
         uniform sampler2D uGrain;
+        uniform vec3 uHorizon;
+        uniform float uNight;
         varying vec2 vSoil;
         varying vec3 vPlace;`,
       )
@@ -81,7 +86,12 @@ export function createRock(grain: Texture): MeshStandardMaterial {
         vec2 bump = (big * 1.5 + small * 1.1) * (1.0 - green * 0.6);
         world += side.x * vec3(0.0, bump.y, bump.x) + side.y * vec3(bump.x, 0.0, bump.y)
           + side.z * vec3(bump.x, bump.y, 0.0);
+        world = normalize(world);
         normal = normalize((viewMatrix * vec4(world, 0.0)).xyz);
+        // Glow of the evening sky over the sea, which gives the shaded side its shape
+        float seaward = pow2(saturate(dot(world, vec3(-0.78, 0.35, 0.52))));
+        vec3 evening = mix(uHorizon, vec3(dot(uHorizon, vec3(0.3, 0.5, 0.2))), 0.45);
+        totalEmissiveRadiance += diffuseColor.rgb * evening * (0.12 + 1.35 * seaward) * (1.0 - 0.6 * uNight);
         `,
       )
   }

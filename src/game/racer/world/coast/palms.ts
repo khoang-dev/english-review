@@ -165,7 +165,7 @@ export function createPalms(material: Material, detail: Detail) {
       crowd.add(s, matrix, tint)
     }
   }
-  row(-215, 338, 17, 10.9)
+  row(-160, 338, 17, 10.9)
   row(-120, 330, 25, -10.7)
   row(34, 104, 27, -15.2)
   row(945, 1165, 15, 10.9)
@@ -175,7 +175,7 @@ export function createPalms(material: Material, detail: Detail) {
     : { fronds: 23, leaflets: 20, width: 0.07, sides: 7, rings: 16 }
   const far = { fronds: 14, leaflets: 8, width: 0.17, sides: 4, rings: 5 }
   return crowd.draw(
-    { geometry: createPalm(near, 5), material, reach: detail.phone ? 48 : 82, shadow: true },
+    { geometry: createPalm(near, 5), material, reach: detail.phone ? 32 : 82, shadow: true },
     { geometry: createPalm(far, 5), material, reach: detail.phone ? 520 : 850 },
   )
 }

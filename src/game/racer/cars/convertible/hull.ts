@@ -173,7 +173,7 @@ const opened = (s: number, power: number) =>
 const RAMP = 0.2
 
 export class Hull {
-  private readonly line = Object.fromEntries(
+  private readonly curves = Object.fromEntries(
     Object.entries(LINES).map(([name, points]) => [
       name,
       fair(points, name === 'half' ? 0.3 : 0.2),
@@ -201,7 +201,7 @@ export class Hull {
     const known = this.rings.get(v)
     if (known) return known
     const z = this.z(v)
-    const at = (name: Line) => this.line[name](z)
+    const at = (name: Line) => this.curves[name](z)
     const half = at('half')
     const waist = at('waist')
     const sill = at('sill')

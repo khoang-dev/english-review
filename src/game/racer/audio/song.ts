@@ -94,7 +94,7 @@ export interface Scene {
 const EIGHTHS = [0, 2, 4, 6, 8, 10, 12, 14]
 const FOUR = every([0, 4, 8, 12])
 
-export const COAST: Scene = {
+const COAST: Scene = {
   chords: SUNSET,
   kick: FOUR,
   snare: every([4, 12], 0.4),
@@ -104,7 +104,7 @@ export const COAST: Scene = {
   energy: 0.4,
 }
 /** Hardly any drums: the breath before the bridge. */
-export const TUNNEL: Scene = {
+const TUNNEL: Scene = {
   chords: BRIDGE,
   kick: every([0], 0.7),
   snare: {},

@@ -130,7 +130,7 @@ const FRAGMENT = /* glsl */ `
     vec4 wide = texture2D(uGrain, vec2(p.z * 0.017, (p.y + p.x) * 0.05));
 
     // What the place is made of: vault, tiles, plinth or walkway
-    vec3 paint = vec3(0.4, 0.375, 0.35) * (0.78 + 0.3 * wide.r + 0.14 * fine.r);
+    vec3 paint = vec3(0.3, 0.27, 0.24) * (0.78 + 0.3 * wide.r + 0.14 * fine.r);
     float blur = 0.075;
     float shine = 1.7;
     float lean = 0.0;
@@ -146,7 +146,7 @@ const FRAGMENT = /* glsl */ `
       vec2 tile = floor(grid);
       float close = 1.0 - smoothstep(0.15, 0.6, fwidth(grid.x));
       float pick = fract(sin(dot(tile, vec2(12.99, 78.23))) * 43758.5);
-      paint = vec3(0.8, 0.78, 0.74) * mix(0.94, 0.86 + 0.16 * pick, close);
+      paint = vec3(0.56, 0.54, 0.5) * mix(0.94, 0.86 + 0.16 * pick, close);
       float stripe = strip(p.y, 1.59, 2.16);
       paint = mix(paint, vec3(0.012, 0.2, 0.25), stripe);
       paint = mix(paint, vec3(0.75, 0.13, 0.03), strip(p.y, 2.16, 2.445) * 0.95);
@@ -157,12 +157,12 @@ const FRAGMENT = /* glsl */ `
       float panel = lines(p.z / ${RIB_GAP.toFixed(1)}, 0.006);
       paint *= 1.0 - 0.5 * gap - 0.7 * panel;
       paint *= 0.9 + 0.16 * wide.r;
-      blur = 0.028;
+      blur = 0.045;
       shine = 2.4 * (1.0 - gap * 0.6 - panel * 0.8);
       // The driver would see the lamps in the tiles only if the wall leaned back a little
       lean = 0.1 + 0.16 * smoothstep(1.2, 3.2, p.y);
       // No tile sits quite straight, which breaks up the mirror images
-      n = normalize(n + vec3(0.0, pick - 0.5, fract(pick * 7.3) - 0.5) * 0.02 * close);
+      n = normalize(n + vec3(0.0, pick - 0.5, fract(pick * 7.3) - 0.5) * 0.009 * close);
     } else if (p.y > 0.21) {
       paint = vec3(0.17, 0.17, 0.18) * (0.75 + 0.5 * fine.r);
       if (p.y > 3.0) paint = vec3(0.3, 0.29, 0.28);
@@ -179,7 +179,7 @@ const FRAGMENT = /* glsl */ `
     // Corners are dark
     float hidden = mix(0.45, 1.0, smoothstep(0.0, 0.9, p.y - 0.18 + max(0.0, 8.4 - abs(p.x))));
     hidden *= mix(0.55, 1.0, smoothstep(0.0, 0.5, abs(p.y - 3.36))) + step(3.361, p.y) * 0.25;
-    vec3 light = LAMP_COLOR * (lampsOn(p, n, 0.08) + 0.045 + 0.03 * cos(p.z * PI2 / LAMP_GAP));
+    vec3 light = LAMP_COLOR * (lampsOn(p, n, 0.08) + 0.03 + 0.025 * cos(p.z * PI2 / LAMP_GAP));
     vec3 color = paint * light * hidden;
     color += paint * own * vec3(0.5, 0.9, 1.0);
 
@@ -187,7 +187,7 @@ const FRAGMENT = /* glsl */ `
     n = normalize(n + vec3(0.0, lean, 0.0));
     vec3 ray = reflect(-v, n);
     float fresnel = 0.06 + 0.94 * pow(1.0 - saturate(dot(n, v)), 5.0);
-    color += LAMP_COLOR * lampMirror(p, ray, blur) * fresnel * shine * 7.5;
+    color += LAMP_COLOR * lampMirror(p, ray, blur) * fresnel * shine * 13.0;
     color += LAMP_COLOR * 0.1 * fresnel * shine;
 
     // The player's own headlights sweep over the walls

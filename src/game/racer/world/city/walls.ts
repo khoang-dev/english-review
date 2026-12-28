@@ -18,7 +18,7 @@ export interface Look {
   floor: number
   /** Margin at both sides, sill and head of a window, and how deep it lies in the wall. */
   pane: readonly [margin: number, sill: number, head: number, depth: number]
-  /** Share of lit windows. */
+  /** Share of lit windows; of shops the numbers of two pictures, `a + b / 8`. */
   lit: number
   rooms: Rooms
   tint: string

@@ -104,7 +104,7 @@ export function sweep(
 }
 
 /** An oval with flattened sides, as a profile for `sweep`: `power` 2 is round, 4 almost a box. */
-export const oval = (width: number, height: number, power = 2.6, count = 14): Flat[] =>
+export const oval = (width: number, height: number, power = 2.6, count = 12): Flat[] =>
   Array.from({ length: count }, (_, i) => {
     const angle = (i / count) * Math.PI * 2
     const flat = (value: number) => Math.sign(value) * Math.abs(value) ** (2 / power)
@@ -118,6 +118,7 @@ export const oval = (width: number, height: number, power = 2.6, count = 14): Fl
 export function outline(
   corners: readonly (readonly [a: number, b: number, radius?: number])[],
   longest = 0.09,
+  closed = true,
 ): Flat[] {
   const loop: Flat[] = []
   const add = (point: Flat) => {
@@ -148,8 +149,10 @@ export function outline(
       add([p * from[0] + q * a + r * to[0], p * from[1] + q * b + r * to[1]])
     }
   })
-  add(loop[0]!)
-  loop.pop()
+  if (closed) {
+    add(loop[0]!)
+    loop.pop()
+  }
   return loop
 }
 
@@ -177,7 +180,9 @@ export function inside(loop: Flat[], a: number, b: number): boolean {
 }
 
 /** A round part that looks towards the front (-1) or the back (1): [radius, how far it stands out]. */
-export function round(profile: Flat[], end: -1 | 1, segments = 24): BufferGeometry {
+export function round(profile: Flat[], end: -1 | 1, segments = 20): BufferGeometry {
   const points = profile.map(([radius, out]) => new Vector2(radius, out))
+  // Turned from the outside in, so that the faces look out
+  if (points[0]!.x < points.at(-1)!.x) points.reverse()
   return new LatheGeometry(points, segments).rotateX((end * Math.PI) / 2)
 }

@@ -28,7 +28,7 @@ export const UNDER_CABIN = [-0.3, 1.96] as const
 const wheels = [WHEELS.front, WHEELS.rear]
 
 /** Places along the car where the skin has a row of points. */
-export function stations(from: number, to: number, step = 0.088): number[] {
+export function stations(from: number, to: number, step = 0.1): number[] {
   const list = steps(from, to, Math.round((to - from) / step)).filter((z) =>
     wheels.every((wheel) => Math.abs(z - wheel.z) > wheel.opening + 0.02),
   )
@@ -36,7 +36,7 @@ export function stations(from: number, to: number, step = 0.088): number[] {
     for (const angle of steps(0, Math.PI, 16)) list.push(z - Math.cos(angle) * opening * 0.9999)
     list.push(z - opening - 0.0004, z + opening + 0.0004)
   }
-  list.push(...UNDER_CABIN, TAIL - 0.035, TAIL - 0.075, TAIL - 0.12, NOSE + 0.04)
+  list.push(from, to, ...UNDER_CABIN, TAIL - 0.035, TAIL - 0.075, TAIL - 0.12, NOSE + 0.04)
   return [...new Set(list)].filter((z) => z >= from && z <= to).sort((a, b) => a - b)
 }
 
@@ -46,10 +46,10 @@ export function section(z: number): Spot[] {
   const low = edge(z)
   const line = crease(z)
   const heights = [
-    ...steps(low, line - 0.014, SIDE),
+    ...steps(low, line - 0.01, SIDE),
     line,
-    line + 0.014,
-    (line + 0.014 + roundFrom(z)) / 2,
+    line + 0.01,
+    (line + 0.01 + roundFrom(z)) / 2,
   ]
   const dome = domeEdge(z)
   const foot = footX(z)
@@ -112,7 +112,10 @@ export function buildBody(parts: Parts, coat: Material, stripes: Material, trims
       const [at, height] = path(Math.min(1, Math.max(0, t)), out)
       return side(at, height, lift).at
     }
-    parts.both(coat, sheet(lip, [0, 0.16, ...steps(0.19, 0.81, 22), 0.84, 1], steps(0, 1, 7), true))
+    const ts = [0, 0.16, ...steps(0.19, 0.81, 22), 0.84, 1]
+    parts.both(coat, sheet(lip, ts, steps(0, 0.7, 5), true))
+    // Its inner side lies in the shadow of the wheel house
+    parts.both(trims.dark, sheet(lip, ts, [0.7, 1], true))
 
     // Dark wheel house, closed towards the middle of the car
     const inner = 0.42

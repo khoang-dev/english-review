@@ -54,8 +54,8 @@ const FRAGMENT = /* glsl */ `
   float roomLight(vec2 p, vec3 d, vec3 size, float dice) {
     vec4 end = inRoom(p, d, size);
     vec3 lamp = end.xyz - vec3(size.x * 0.5, size.y * 0.97, size.z * 0.36);
-    float light = 0.24 + 1.5 / (0.7 + 0.9 * dot(lamp, lamp));
-    light *= end.w == 2.0 ? 1.15 : end.w == 3.0 ? 0.4 : end.w == 1.0 ? 0.85 : 0.6;
+    float light = 0.16 + 1.5 / (0.7 + 0.9 * dot(lamp, lamp));
+    light *= end.w == 2.0 ? 1.25 : end.w == 3.0 ? 0.3 : (end.w == 1.0 ? 0.8 : 0.5) * (0.35 + 0.75 * end.y / size.y);
     // Something hangs or stands at the back
     if (end.w == 1.0) {
       vec2 thing = abs(end.xy - vec2(size.x * (0.2 + 0.6 * dice), size.y * 0.5));
@@ -63,7 +63,7 @@ const FRAGMENT = /* glsl */ `
     }
     float drawn = fract(dice * 7.3);
     if (dice > 0.6) {
-      float fold = 0.52 + 0.16 * sin(p.x * 21.0);
+      float fold = (0.34 + 0.13 * sin(p.x * 21.0)) * (0.6 + 0.5 * p.y / size.y);
       float side = abs(p.x / size.x - 0.5) * 2.0;
       float cloth = dice > 0.8 ? step(1.0 - drawn * 0.8, p.y / size.y) : step(1.0 - drawn * 0.7, side);
       light = mix(light, fold, cloth);
@@ -105,7 +105,7 @@ const FRAGMENT = /* glsl */ `
       vec3 street = mix(vec3(0.5, 0.12, 0.42), vec3(0.1, 0.16, 0.5), fract(vMood.x * 7.7)) * exp(-vCell.y * size.y / 28.0);
       street += vTint * 0.04;
     #else
-      vec3 street = texture2D(uStreetLight, vStreet).rgb;
+      vec3 street = texture2D(uStreetLight, vStreet).rgb * 0.62;
     #endif
     vec3 light = nightAir(facing) + street * uNight;
     float metres = vCell.y * size.y;
@@ -125,10 +125,15 @@ const FRAGMENT = /* glsl */ `
     if (vMood.w > 0.5 && vMood.w < 1.5) {
       #ifndef TOWERS
         // A shop: its back wall is a picture, floor and ceiling take their light from it
-        float tile = mod(floor(vMood.y * 8.0 + 0.5) + step(0.72, fract(vMood.x * 9.1 + id.x * 0.37)) * 5.0, 8.0);
-        vec3 room = vec3(size.x, size.y * 0.86, 3.2);
+        // Two kinds of shops per house, and every other window front the other way round
+        float dice = fract(sin((floor(id.x * 0.5) + vMood.x * 31.0) * 12.9898) * 43758.5453);
+        float tile = dice < 0.5 ? floor(vMood.y) : floor(fract(vMood.y) * 8.0 + 0.5);
+        vec3 room = vec3(size.x, size.y * 0.86, 4.0);
         vec4 end = inRoom(clamp(q, 0.0, 1.0) * size, d, room);
-        vec2 at = vec2(clamp(end.x / room.x, 0.01, 0.99), 1.0 - clamp(end.y / room.y, 0.01, 0.99));
+        // The picture goes on around the corner of the room
+        float across = end.w == 4.0 ? end.z / room.z : end.x / room.x;
+        across = fract(dice * 9.0) < 0.5 ? across : 1.0 - across;
+        vec2 at = vec2(clamp(across, 0.01, 0.99), 1.0 - clamp(end.y / room.y, 0.01, 0.99));
         vec2 spot = (vec2(mod(tile, 4.0), floor(tile / 4.0)) + at) / vec2(4.0, 2.0);
         float level = log2(max(max(wide.x, wide.y) * 256.0, 1.0));
         vec3 goods = textureLod(uShops, spot, level).rgb;
@@ -137,11 +142,12 @@ const FRAGMENT = /* glsl */ `
           vec2 spots = abs(fract(end.xz / vec2(1.3, 1.1)) - 0.5);
           goods = mood * 0.8 + vec3(2.6, 2.3, 1.9) * smoothstep(0.17, 0.1, length(spots));
         } else if (end.w == 3.0) goods = mood * (0.5 + 0.3 * end.z / room.z);
-        else if (end.w == 4.0) goods = mix(goods, mood, 0.65) * 0.8;
+        
         // Posts of the window front, and a door in the middle of some
         float post = band(fract(inCell.x * 3.0 + 0.5), 0.47, 0.53, wide.x * 3.0) * (1.0 - blur.x);
         post = max(post, band(inCell.y, 0.665, 0.68, wide.y));
-        vec3 shown = goods * uNight * 1.55 * (1.0 - 0.8 * post);
+        goods = goods * (0.35 + goods) * (end.w == 4.0 ? 0.75 : 1.0);
+        vec3 shown = goods * uNight * 1.5 * (1.0 - 0.8 * post);
         color = mix(wall * light * 0.6, mood * 0.3 * uNight + wall * light, opening * 0.7);
         color = mix(color, shown, glass);
       #endif
@@ -163,7 +169,8 @@ const FRAGMENT = /* glsl */ `
       #endif
       vec3 lit = glow * shine * BRIGHT;
       // A bar in the middle of each window
-      float bar = band(q.x, 0.485, 0.515, wide.x) * (1.0 - blur.x) * (sheer ? 0.0 : 0.8);
+      float bar = band(q.x, 0.485, 0.515, wide.x) * (1.0 - blur.x) * (sheer ? 0.0 : 0.85);
+      bar = max(bar, band(q.y, 0.66, 0.68, wide.y) * (1.0 - blur.y) * 0.75);
       vec3 seen = mix(dark, lit, on) * (1.0 - bar);
       vec3 reveal = wall * light * 0.55 + lit * on * 0.3;
       color = mix(color, reveal, opening);
@@ -194,10 +201,10 @@ const FRAGMENT = /* glsl */ `
     #ifdef TOWERS
       #ifdef USE_FOG
         // Towers stand out of the haze, which glows with the lights of the streets below
-        float thick = fogDensity * vFogDepth * 0.46;
+        float thick = fogDensity * vFogDepth * 0.38;
         float ground = exp(-max(0.0, vPlace.y - 12.0) / 70.0);
-        float haze = 1.0 - exp(-thick * thick - ground * min(1.0, vFogDepth / 900.0) * 0.9);
-        vec3 air = fogColor + vec3(0.2, 0.05, 0.17) * ground * uNight;
+        float haze = 1.0 - exp(-thick * thick - ground * min(1.0, vFogDepth / 900.0) * 0.42);
+        vec3 air = fogColor * 0.8 + vec3(0.09, 0.02, 0.1) * ground * uNight;
         gl_FragColor.rgb = mix(gl_FragColor.rgb, air, min(haze, 0.86));
       #endif
       #include <tonemapping_fragment>
@@ -215,7 +222,7 @@ export function createFacadeMaterial(uniforms: CityUniforms, kind: 'street' | 'p
     { uRooms, uShops, uStreetLight },
     {
       vertexShader: VERTEX,
-      fragmentShader: FRAGMENT.replace(/BRIGHT/g, kind === 'towers' ? '2.6' : '1.7').replace(
+      fragmentShader: FRAGMENT.replace(/BRIGHT/g, kind === 'towers' ? '1.9' : '1.75').replace(
         /LINE/g,
         kind === 'towers' ? '1.1' : '0.22',
       ),

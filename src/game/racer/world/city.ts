@@ -59,9 +59,9 @@ export function createCity(detail: Detail): WorldPart {
     towers: createFacadeMaterial(uniforms, 'towers'),
     paint: createPaintMaterial(uniforms),
     signs: createSignMaterial(signSheets, calm),
-    tubes: createSignMaterial(signSheets, calm, { open: true }),
-    glows: createGlowMaterial(calm),
-    farGlows: createGlowMaterial(calm, 0.12),
+    tubes: createSignMaterial(signSheets, calm, true),
+    glows: createGlowMaterial(calm, phone ? 330 : 560),
+    farGlows: createGlowMaterial(calm, 1e5, 0.12),
     ground: createGroundMaterial(uniforms),
   }
 
@@ -78,13 +78,20 @@ export function createCity(detail: Detail): WorldPart {
     return mesh
   }
   /** Turn what was collected into meshes, visible from `ahead` metres away. */
-  const finish = (kit: Kit, from: number, to: number, ahead: number, detailAhead: number) => {
+  const finish = (
+    kit: Kit,
+    from: number,
+    to: number,
+    ahead: number,
+    detailAhead: number,
+    lights = materials.glows,
+  ) => {
     add(kit.walls.build(), materials.walls, from, to, ahead)
     add(kit.shapes.build(), materials.paint, from, to, detailAhead)
     if (!kit.signs.empty) add(kit.signs.build(), materials.signs, from, to, ahead)
     if (!kit.tubes.empty) add(kit.tubes.build(), materials.tubes, from, to, ahead).renderOrder = 3
     if (kit.glows.empty) return
-    const glows = kit.glows.build(materials.glows)
+    const glows = kit.glows.build(lights)
     group.add(glows)
     stretches.add(glows, from, to, detailAhead)
   }
@@ -106,7 +113,7 @@ export function createCity(detail: Detail): WorldPart {
   const harbour = newKit(light)
   buildHarbour(harbour)
   const wheel = createWheel()
-  finish(harbour, SEEN_FROM, STREET.from + 20, 60, 60)
+  finish(harbour, SEEN_FROM, STREET.from + 20, 60, 60, materials.farGlows)
   group.add(wheel)
   stretches.add(wheel, SEEN_FROM, STREET.from + 20, 60)
 

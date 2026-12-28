@@ -7,9 +7,18 @@ import type { SampleName } from './samples'
  */
 
 /** Loudness while a word is spoken: effects ring on a little, the rest makes room. */
-const DUCKED = { music: 0.16, world: 0.2, effects: 0.5 }
+const DUCKED = { music: 0.16, world: 0.13, effects: 0.4 }
 
 type Bus = keyof typeof DUCKED
+
+/**
+ * Work a moving pitch or filter out once per block of samples instead of for every sample: nobody
+ * hears the difference, but phones feel it.
+ */
+export function coarse(param: AudioParam): AudioParam {
+  param.automationRate = 'k-rate'
+  return param
+}
 
 /** A setting that glides to its next value; the audio thread only hears of real changes. */
 export class Dial {
@@ -164,7 +173,7 @@ export class Desk {
     const end = note.pan ? new StereoPannerNode(context, { pan: note.pan }) : gain
     if (cutoff) {
       const filter = new BiquadFilterNode(context, { frequency: cutoff * 3, Q: 0.8 })
-      filter.frequency.setTargetAtTime(cutoff, at, seconds * 0.3)
+      coarse(filter.frequency).setTargetAtTime(cutoff, at, seconds * 0.3)
       oscillator.connect(filter).connect(gain)
     } else oscillator.connect(gain)
     if (end !== gain) gain.connect(end)

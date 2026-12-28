@@ -19,8 +19,8 @@ type Lamps = keyof typeof LAMPS
 
 const KINDS = {
   tunnel: {
-    color: '#ffab5c',
-    power: 16,
+    color: '#ff9b45',
+    power: 17,
     /** Half the width and length of a lamp. */
     half: [0.3, 1.6],
     first: Math.ceil(ZONES.tunnel[0] / LAMPS.tunnel.spacing),
@@ -220,18 +220,20 @@ const LIGHT = /* glsl */ `
     #ifdef FLOODLIT
       if (vFinish.z > -0.5) {
         // Brightest just above the floodlights, and on edges that look down at them
-        float wash = exp(-vFinish.z / 11.0) * smoothstep(-0.5, 2.5, vFinish.z);
-        float facing = 0.62 + 0.38 * abs(n.z) + 1.6 * max(-n.y, 0.0) - 0.62 * max(n.y, 0.0);
+        float wash = exp(-vFinish.z / 12.0) * smoothstep(-0.5, 2.5, vFinish.z);
+        float facing = 0.24 + 0.76 * abs(n.z) + 1.3 * max(-n.y, 0.0) - 0.24 * max(n.y, 0.0);
         // Pale stone needs far less of it than the red paint
-        wash *= vFinish.w > 0.5 ? 0.42 : 1.0;
+        wash *= vFinish.w > 0.5 ? 0.34 : 1.0;
         reflectedLight.directDiffuse +=
-          material.diffuseContribution * FLOOD_COLOR * wash * facing * uNight;
+          material.diffuseContribution * FLOOD_COLOR * wash * facing * lit;
+        // Gloss of the paint, or strong light would turn it into one flat red
+        reflectedLight.directSpecular += FLOOD_COLOR * wash * facing * lit * 0.045;
       }
     #endif
   }
 `
 
-export interface MatterOptions {
+interface MatterOptions {
   lamps: Lamps
   grain: Texture
   /** Light from below, for shapes whose finish has `flood`. */
@@ -248,7 +250,7 @@ export function createMatter({ lamps, grain, floodlit, thin }: MatterOptions) {
     ...(floodlit && { FLOODLIT: '' }),
     ...(thin && { THIN: '' }),
     LAMP_SHINE: lamps === 'tunnel' ? '7.0' : '26.0',
-    FLOOD_COLOR: 'vec3(2.1, 1.35, 0.78)',
+    FLOOD_COLOR: 'vec3(2.0, 1.45, 0.9)',
   }
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uNight = shared.uNight

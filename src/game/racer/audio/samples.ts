@@ -79,9 +79,9 @@ const pop: Recipe = (out, rate, random) => {
 /** Pitch of the prepared bell: C6. */
 export const BELL = 1046.5
 const PARTIALS = [
-  [1, 1, 0.5],
-  [2, 0.45, 0.32],
-  [3, 0.2, 0.2],
+  [1, 1, 0.36],
+  [2, 0.42, 0.24],
+  [3, 0.18, 0.15],
   [4.2, 0.16, 0.12],
   [5.4, 0.1, 0.07],
 ] as const
@@ -161,7 +161,7 @@ const RECIPES = {
   openHat: { seconds: 0.36, channels: 1, make: cymbal(0.09) },
   crash: { seconds: 2, channels: 2, make: cymbal(0.5) },
   pop: { seconds: 0.09, channels: 1, make: pop },
-  bell: { seconds: 1.5, channels: 1, make: bell },
+  bell: { seconds: 1.3, channels: 1, make: bell },
   squeal: { seconds: 1.25, channels: 1, make: squeal },
   noise: { seconds: 2.6, channels: 2, make: noise },
   tunnel: { seconds: 1.5, channels: 2, make: tunnel },

@@ -107,7 +107,7 @@ function anchor(back: 1 | -1, road: number): BufferGeometry[] {
     color: PALE,
     rough: 0.8,
     grain: 'concrete',
-    flood: (y: number) => Math.max(0, y),
+    flood: (y: number) => Math.max(0, y) * 1.9,
   } as const
   const slab = (wide: number, deep: number, low: number, high: number, z = 0) =>
     dressed(pillar(stepped(wide, deep, 0.5, 2), low, high).translate(14.4, 0, z), stone)
@@ -117,8 +117,8 @@ function anchor(back: 1 | -1, road: number): BufferGeometry[] {
     slab(6.8, 9, 7.5, 11.2),
     slab(5.4, 7, 11.2, 13.6),
     slab(3.6, 4.6, 13.6, 15.4),
-    slab(10, 22, -road - 4, 1.2, back * 15),
-    slab(7, 14, 1.2, 4.4, back * 12),
+    slab(10, 22, -road - 4, 1.95, back * 15),
+    slab(7, 14, 1.95, 4.6, back * 12),
     // Slots of light, towards the player and towards the road
     ...[-1.1, 0, 1.1].map((x) =>
       dressed(box(0.26, 7.4 - Math.abs(x) * 1.6, 0.12, 14.4 + x, 1.6, 6.55), {

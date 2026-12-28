@@ -1,5 +1,13 @@
-import { BufferAttribute, BufferGeometry, Color, DoubleSide } from 'three'
-import type { IUniform, ShaderMaterialParameters } from 'three'
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  CustomBlending,
+  DoubleSide,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
+} from 'three'
+import type { IUniform } from 'three'
 import { cellOf, SHEETS } from './neon'
 import type { Picture } from './neon'
 import { AIR, cityMaterial, FOG } from './paint'
@@ -164,7 +172,7 @@ const FRAGMENT = /* glsl */ `
       float column = floor(at.x * 14.0);
       float level = 0.5 + 0.28 * sin(time * 3.1 + column * 1.7) + 0.2 * sin(time * 4.7 + column * 0.9);
       float cell = step(0.14, fract(at.x * 14.0)) * step(0.2, fract(at.y * 24.0));
-      return mix(vBoard * 0.12, mix(vFirst, vSecond, at.y) * 1.8, cell * step(at.y, level));
+      return mix(vBoard * 0.12, mix(vFirst, vSecond, at.y) * 1.2, cell * step(at.y, level));
     }
     if (kind < 2.5) {
       float v = at.y * area.y / area.x * 2.0 - abs(at.x - 0.5) * 1.6 - time * 0.8;
@@ -222,9 +230,11 @@ const FRAGMENT = /* glsl */ `
     #endif
     gl_FragColor = vec4(color, 1.0);
     #ifdef OPEN_AIR
+      float seen = 1.0;
       #ifdef USE_FOG
-        gl_FragColor.rgb *= exp(-fogDensity * fogDensity * vFogDepth * vFogDepth * 0.6);
+        seen = exp(-fogDensity * fogDensity * vFogDepth * vFogDepth * 0.6);
       #endif
+      gl_FragColor = vec4(color * seen, 0.55 * seen);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     #else
@@ -233,21 +243,26 @@ const FRAGMENT = /* glsl */ `
   }
 `
 
-/** `open` signs are tubes in the air without a board. */
+/** `open` signs are tubes on a dark pane of glass, through which the town still shows. */
 export function createSignMaterial(
   sheets: Record<'uTall' | 'uWide' | 'uDrawings', IUniform>,
   calm: boolean,
-  options: ShaderMaterialParameters & { open?: boolean } = {},
+  open = false,
 ) {
-  const { open, ...rest } = options
   return cityMaterial(
     { ...sheets, uCalm: { value: calm ? 1 : 0 } },
     {
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
       side: DoubleSide,
-      defines: open ? { OPEN_AIR: '' } : {},
-      ...rest,
+      ...(open && {
+        defines: { OPEN_AIR: '' },
+        transparent: true,
+        depthWrite: false,
+        blending: CustomBlending,
+        blendSrc: OneFactor,
+        blendDst: OneMinusSrcAlphaFactor,
+      }),
     },
   )
 }

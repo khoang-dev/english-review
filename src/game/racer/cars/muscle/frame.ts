@@ -56,7 +56,7 @@ export function frame(
   end: -1 | 1,
   opening: Opening,
   { roll, lip, depth }: { roll: [side: number, top: number]; lip: number; depth: number },
-): { coat: BufferGeometry; stripes: BufferGeometry; face: number } {
+): { coat: BufferGeometry; stripes: BufferGeometry; inner: BufferGeometry; face: number } {
   const z0 = end < 0 ? NOSE : TAIL
   const ring = section(z0)
   const { half, low, high, radius } = opening
@@ -147,9 +147,11 @@ export function frame(
     return { at: new Vector3(x, y, face - end * depth), up: new Vector3(-out[0], -out[1], 0) }
   })
   const isStripe = (column: number) => striped(column - start - 1)
+  const wall = rows.length - 2
   return {
-    coat: net(rows, (_, column) => !isStripe(column) && column !== start),
-    stripes: net(rows, (row, column) => isStripe(column) && row < rows.length - 2),
+    coat: net(rows, (row, column) => row < wall && !isStripe(column)),
+    stripes: net(rows, (row, column) => row < wall && isStripe(column)),
+    inner: net(rows, (row) => row === wall),
     face,
   }
 }

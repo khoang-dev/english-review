@@ -35,7 +35,7 @@ export function createEffects(detail: Detail): Effects {
   const { uPlayerX, uNight } = shared
 
   const lights = new Lights(space, Math.round(900 * amount), { calm })
-  const sky = new Lights(space, Math.round(1500 * amount), { calm, world: true })
+  const sky = new Lights(space, Math.round(3900 * amount), { calm, world: true })
   const smoke = new Smoke(space, puffs, noise, amount, uPlayerX)
   const nitro = new Nitro(space, noise, lights, smoke, detail, uPlayerX)
   const trails = new Trails(space, noise, uNight)

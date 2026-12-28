@@ -119,9 +119,9 @@ function addDiffuser(add: Add, looks: Looks) {
   const fence = (x: number, low: number, over: number) =>
     new Blade(
       [
-        { a: [x, low, 1.62], b: [x, over ? 0.07 : 0.13, 2.33], thick: 0.009 },
-        { a: [x, 0.09, 1.66], b: [x, 0.2, 2.34], thick: 0.009 },
-        { a: [x, 0.045 + over, 1.68], b: [x, 0.315 + over, 2.335], thick: 0.009 },
+        { a: [x, low, 1.62], b: [x, over ? 0.07 : 0.17, 2.31], thick: 0.009 },
+        { a: [x, 0.09, 1.66], b: [x, 0.23, 2.315], thick: 0.009 },
+        { a: [x, 0.045 + over, 1.68], b: [x, 0.315 + over, 2.32], thick: 0.009 },
       ],
       true,
     ).mesh(3, 1)
@@ -132,7 +132,6 @@ function addDiffuser(add: Add, looks: Looks) {
     both(fence(0.552, 0.05, 0.03)),
     softBox(1.1, 0.034, 0.008, 0.003, 1).translate(0, 0.328, 2.312),
   )
-  add(looks.dark, softBox(1.06, 0.03, 0.5, 0.01, 1).translate(0, 0.05, 1.62))
 }
 
 /** Gearbox, crash structure with the rain light, and the exhaust. */

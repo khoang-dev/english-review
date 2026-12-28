@@ -8,7 +8,7 @@ import { Ropes } from './lines'
 import { ANCHORS, CABLE_X, cableAt, DECK_X, hangerStations, TOWERS, VERMILION } from './plan'
 
 /** A round bar along the road that never gets thinner than a pixel (`thin` in matter.ts). */
-export function bar(
+function bar(
   /** Middle of the bar at `s`: x and height. */
   path: (s: number) => readonly [x: number, y: number],
   [from, to, step]: readonly [from: number, to: number, step: number],

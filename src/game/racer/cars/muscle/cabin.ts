@@ -35,7 +35,8 @@ function windscreen(): Flat[] {
         ...header,
       ],
       0.12,
-    ).filter(([, x]) => x >= 0),
+      false,
+    ),
   )
 }
 
@@ -53,7 +54,8 @@ function rearWindow(): Flat[] {
         ...low,
       ],
       0.12,
-    ).filter(([, x]) => x >= 0),
+      false,
+    ),
   )
 }
 
@@ -89,6 +91,8 @@ export function buildCabin(parts: Parts, coat: Material, stripes: Material, trim
   const zs = [
     ...steps(-0.88, UNDER_CABIN[0], 7),
     ...steps(UNDER_CABIN[0], UNDER_CABIN[1], 27).slice(1),
+    // One row more lies on the boot lid, so that no gap shows between the two
+    UNDER_CABIN[1] + 0.012,
   ]
   const xs = (z: number) => {
     const foot = footX(z)
@@ -96,14 +100,17 @@ export function buildCabin(parts: Parts, coat: Material, stripes: Material, trim
     const base = baseX(z)
     const wide = Math.max(0.03, Math.min(0.05, (base - cant) * 0.45))
     const low = Math.max(cant + wide, base - (foot - base) * 0.9)
+    // Just above the lower edge of the side windows, so that no painted cell reaches behind them
+    const sash = Math.max(cant + wide, Math.min(low, flankX(z, waist(z) + 0.036)))
     return [
       foot + 0.008,
       base + (foot - base) * 0.45,
       base,
       (base + low) / 2,
       low,
-      ...steps(low, cant + wide, 3).slice(1),
-      ...steps(cant + wide, cant - 0.045, 5).slice(1),
+      sash,
+      (sash + cant + wide) / 2,
+      ...steps(cant + wide, cant - 0.045, 5),
       (cant - 0.045 + STRIPE[1]) / 2,
       STRIPE[1],
       0.17,
@@ -137,15 +144,20 @@ export function buildCabin(parts: Parts, coat: Material, stripes: Material, trim
   )
 
   // Glass in a black rubber, with a bright moulding around it
-  for (const [loop, rings] of [
-    [front, 5],
-    [rear, 5],
+  const behind = (z: number, x: number, lift = 0) => {
+    const spot = cabin(z, x)
+    spot.at.addScaledVector(spot.up, lift)
+    return spot
+  }
+  for (const [loop, on] of [
+    [front, roof],
+    [rear, behind],
   ] as const) {
     parts.add(
       trims.glass,
-      fill(loop, (z, x) => roof(z, x, 0.002), rings),
+      fill(loop, (z, x) => on(z, x, 0.002), 4),
     )
-    const spots = along(loop, (z, x) => roof(z, x))
+    const spots = along(loop, on)
     parts.add(trims.gloss, band(spots, 0.044, 0.0032, true))
     parts.add(trims.chrome, bead(spots, 0.017, 0.007, { closed: true }))
   }
@@ -198,6 +210,3 @@ export function buildCabin(parts: Parts, coat: Material, stripes: Material, trim
     parts.both(coat, sheet(blade, us, [0, 0.5, 1], false), sheet(under, us, [0, 1], false))
   }
 }
-
-/** Half width of the side glass at a height, for the mirrors. */
-export const glassX = flankX

@@ -9,8 +9,9 @@ import { board, litSign, write } from './signs'
 
 /** The gateways of the tunnel and the walls on the way from there to the bridge. */
 
-const STONE = { color: '#b7a490', rough: 0.85, grain: 'stone' } as const
-const CONCRETE = { color: '#cbbfb0', rough: 0.75, grain: 'concrete' } as const
+const flood = (y: number) => Math.max(0, y) * 1.5
+const STONE = { color: '#b7a490', rough: 0.85, grain: 'stone', flood } as const
+const CONCRETE = { color: '#cbbfb0', rough: 0.75, grain: 'concrete', flood } as const
 const AMBER = { color: '#ffb163', rough: 0.4, glow: 3.2 }
 
 /** Opening of the tunnel, `wider` metres larger, from the ground on the right to the left. */
@@ -69,6 +70,9 @@ function gateway(): BufferGeometry[] {
     ...pylon.flatMap(both),
     ...both(wing()).map((part) => dressed(part, STONE)),
     ...both(box(1.5, 0.6, 9, 8.1, -0.4, 4.5)).map((part) => dressed(part, CONCRETE)),
+    // Ends of the plinth and the cornice inside
+    ...both(box(0.55, 1.25, 0.12, 8.66, -0.2, 0.04)).map((part) => dressed(part, CONCRETE)),
+    ...both(box(0.35, 0.25, 0.12, 8.66, 3.3, 0.04)).map((part) => dressed(part, CONCRETE)),
   ]
 }
 

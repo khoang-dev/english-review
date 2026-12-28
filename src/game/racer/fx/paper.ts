@@ -71,14 +71,14 @@ const petalVertex = /* glsl */ `
     p.z = mod(aSeed.z * 64.0 - uDriven, 64.0) - 6.0;
     p.x = (aSeed.x * 2.0 - 1.0) * 10.0 + sin(time * 0.9) * 0.8;
     p.y = 0.3 + mod(aSeed.y * 6.5 - uNow * 0.5, 6.5) + sin(time * 2.1) * 0.2;
-    vec3 way = flutter(0.055 + 0.04 * aSeed.w, aSeed.w * 7.0 + aSeed.x, time * 3.2, vec3(0.0));
+    float near = -toView(p).z;
+    vec3 way = flutter((0.05 + 0.04 * aSeed.w) * smoothstep(5.0, 12.0, near), aSeed.w * 7.0 + aSeed.x, time * 3.2, vec3(0.0));
     vNormal2 = uSide * vNormal2.x + uUp * vNormal2.y + uAhead * vNormal2.z;
     vec3 pink = mix(vec3(0.95, 0.12, 0.36), vec3(1.0, 0.45, 0.5), hash(aSeed.x));
     vPaper = mix(pink, vec3(1.0, 0.75, 0.62), step(0.8, hash(aSeed.y))) * 0.9;
     vShine = vec3(0.0);
     vWorld = toWorld(p + way);
     vec4 mvPosition = viewMatrix * vec4(vWorld, 1.0);
-    if (-mvPosition.z < 1.2) return;
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
   }
@@ -105,8 +105,8 @@ const confettiVertex = /* glsl */ `
       float strength = smoothstep(uRain.x, uRain.x + 1.0, uNow) * smoothstep(uRain.y, uRain.y - 3.0, uNow);
       gl_Position = NOWHERE;
       if (aSeed.w >= strength) return;
-      vec3 room = vec3(34.0, 15.0, 34.0);
-      vec3 middle = cameraPosition - vec3(viewMatrix[0][2], 0.0, viewMatrix[2][2]) * 13.0 + vec3(0.0, 3.5, 0.0);
+      vec3 room = vec3(21.0, 10.0, 20.0);
+      vec3 middle = cameraPosition - vec3(viewMatrix[0][2], 0.0, viewMatrix[2][2]) * 13.0 + vec3(0.0, 2.6, 0.0);
       vec3 p = aSeed.xyz * room - vec3(0.0, uNow * (1.3 + aSeed.w), 0.0);
       p.xz += vec2(sin(uNow * 1.4 + seed * 9.0), cos(uNow * 1.1 + seed * 13.0)) * 0.5;
       p = mod(p - middle, room) - room * 0.5 + middle;
@@ -129,11 +129,12 @@ const confettiVertex = /* glsl */ `
       float spin = (4.0 + 6.0 * hash(seed + 5.0)) * age * (1.0 - still);
   #endif
     vPaper = paperColor(hash(seed + 11.0));
-    vWorld = p + flutter(0.05 + 0.035 * hash(seed + 2.0), seed, spin, vec3(still));
+    float depth = -(viewMatrix * vec4(p, 1.0)).z;
+    float size = (SIZE + 0.05 * hash(seed + 2.0)) * smoothstep(5.0, 8.5, depth);
+    vWorld = p + flutter(size, seed, spin, vec3(still));
     vec3 near = vec3(dot(p - uRoad, uSide), p.y - uRoad.y, dot(p - uRoad, uAhead));
-    vShine = lampsAt(near) + neonAt(near) * 0.7 + vec3(0.1);
+    vShine = lampsAt(near) + neonAt(near) * 0.8 + vec3(0.55);
     vec4 mvPosition = viewMatrix * vec4(vWorld, 1.0);
-    if (-mvPosition.z < 0.9) return;
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
   }
@@ -150,6 +151,16 @@ function createLeaf(shape: (y: number) => number, steps: number): BufferGeometry
   }
   return leaf
 }
+
+/** Pairs of cannons along the road, and when they fire: just before the car gets there. */
+export const CANNONS = [
+  { ahead: -38, at: 0.1 },
+  { ahead: -8, at: 0.6 },
+  { ahead: 28, at: 1.3 },
+  { ahead: 68, at: 2.4 },
+  { ahead: 112, at: 3.9 },
+  { ahead: 155, at: 6 },
+]
 
 export class Paper {
   readonly group = new Group()
@@ -195,22 +206,22 @@ export class Paper {
     )
     const strip = createLeaf(() => 0.62, 2)
     this.rain = effectMesh(
-      scatter(strip, Math.round(900 * amount * (calm ? 0.4 : 1))),
+      scatter(strip, Math.round(860 * amount * (calm ? 0.4 : 1))),
       effectMaterial({
         ...material,
         name: 'ConfettiRain',
-        defines: { RAIN: '' },
+        defines: { RAIN: '', SIZE: '0.06' },
         vertexShader: confettiVertex,
       }),
       ORDER.paper,
     )
-    this.pool = new Pool(strip, space, Math.round(2600 * amount * (calm ? 0.4 : 1)))
+    this.pool = new Pool(strip, space, Math.round(3400 * amount * (calm ? 0.4 : 1)))
     this.shot = effectMesh(
       this.pool.geometry,
       effectMaterial({
         ...material,
         name: 'Confetti',
-        defines: { WORLD: '' },
+        defines: { WORLD: '', SIZE: '0.11' },
         vertexShader: confettiVertex,
       }),
       ORDER.paper,
@@ -222,13 +233,12 @@ export class Paper {
   celebrate(s: number) {
     const { piece, place, pool } = this
     const now = this.space.uniforms.uNow.value
-    this.uniforms.uRain.value = [now, now + 14]
-    const PAIRS = 5
-    const each = Math.floor(pool.size / (PAIRS * 2))
-    for (let i = 0; i < PAIRS * 2; i++) {
+    this.uniforms.uRain.value = [now + 0.3, now + 17]
+    const each = Math.floor(pool.size / (CANNONS.length * 2))
+    for (let i = 0; i < CANNONS.length * 2; i++) {
       const side = i % 2 ? 1 : -1
-      const pair = Math.floor(i / 2)
-      const at = s - 45 + pair * 20
+      const cannon = CANNONS[Math.floor(i / 2)]!
+      const at = s + cannon.ahead
       pointAt(at, side * (RAIL_X + 0.4), 0.8, place)
       const ground = pointAt(at, 0, 0, piece.place).y
       const inward = pointAt(at, 0, 0.8, new Vector3()).sub(place).normalize()
@@ -239,12 +249,12 @@ export class Paper {
           .set(
             MathUtils.randFloatSpread(0.6),
             MathUtils.randFloat(0.8, 1.5),
-            MathUtils.randFloatSpread(0.6),
+            MathUtils.randFloatSpread(0.5),
           )
           .addScaledVector(inward, MathUtils.randFloat(0.15, 0.8))
           .normalize()
           .multiplyScalar(force)
-        piece.delay = pair * 0.16 + Math.random() * 0.22
+        piece.delay = cannon.at + Math.random() * 0.25
         piece.drag = MathUtils.randFloat(1.5, 2.6)
         // Paper soon falls at an even speed: gravity divided by drag
         piece.gravity = piece.drag * MathUtils.randFloat(1.1, 2.1)

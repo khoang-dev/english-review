@@ -327,7 +327,8 @@ export function createPlants(material: Material, detail: Detail) {
     plant(spiky, s, x, between(chance, 0.6, 1.15), fair())
   }
 
-  const near = detail.phone ? 28 : 40
+  const near = detail.phone ? 20 : 40
+  const far = detail.phone ? 0.65 : 1
   const thin = detail.phone ? 0.6 : 1
   return [
     meadow.draw(
@@ -336,25 +337,25 @@ export function createPlants(material: Material, detail: Detail) {
         material,
         reach: near,
       },
-      { geometry: grass(6, 0.13, 1), material, reach: 135 },
+      { geometry: grass(6, 0.13, 1), material, reach: 135 * far },
     ),
     poppies.draw(
       { geometry: flowers(['#ff4a1c', '#ff6a28', '#ffd23c'], 9, true), material, reach: near },
-      { geometry: flowers(['#ff4a1c', '#ffd23c'], 6, false), material, reach: 120 },
+      { geometry: flowers(['#ff4a1c', '#ffd23c'], 6, false), material, reach: 120 * far },
     ),
     daisies.draw(
       { geometry: flowers(['#fff3dc', '#ffd84a', '#e58ad0'], 10, true), material, reach: near },
-      { geometry: flowers(['#fff3dc', '#ffd84a'], 6, false), material, reach: 120 },
+      { geometry: flowers(['#fff3dc', '#ffd84a'], 6, false), material, reach: 120 * far },
     ),
     violets.draw(
       { geometry: lavender(Math.round(26 * thin), true), material, reach: near * 0.6 },
-      { geometry: lavender(7, false), material, reach: 210 },
+      { geometry: lavender(7, false), material, reach: 210 * far },
     ),
     purple.draw(
-      { geometry: bougainvillea(thin), material, reach: 60, shadow: true },
-      { geometry: bougainvillea(0.25), material, reach: 380 },
+      { geometry: bougainvillea(thin), material, reach: 60 * far * far, shadow: true },
+      { geometry: bougainvillea(0.25), material, reach: 380 * far },
     ),
-    spiky.draw({ geometry: agave(), material, reach: 100, shadow: true }),
+    spiky.draw({ geometry: agave(), material, reach: 100 * far, shadow: true }),
   ]
 }
 

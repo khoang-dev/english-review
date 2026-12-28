@@ -14,6 +14,7 @@ export const KERB = 0.14
 /** Height of the ground beside the street, without holes from the pavement to the far land. */
 export function groundAt(s: number, x: number): number {
   const away = Math.abs(x)
+  if (away < ROAD_HALF) return pointAt(s, x, -0.4, scratch).y
   const near = pointAt(s, Math.sign(x) * Math.min(away, 24), KERB, scratch).y
   return MathUtils.lerp(near, LAND, MathUtils.smoothstep(away, 45, 210))
 }
@@ -106,20 +107,20 @@ const FRAGMENT = /* glsl */ `
     float away = abs(vRoad.y);
     vec2 wide = fwidth(vRoad);
     float near = 1.0 - smoothstep(0.08, 0.3, max(wide.x, wide.y));
-    vec3 light = nightAir(vec3(0.0, 1.0, 0.0)) + texture2D(uStreetLight, vStreet).rgb * uNight;
+    vec3 light = nightAir(vec3(0.0, 1.0, 0.0)) + texture2D(uStreetLight, vStreet).rgb * uNight * 0.42;
 
     // Slabs, the kerb, and the ribbed yellow line that leads blind people
     vec2 slab = vec2(vRoad.x / 1.2, away / 0.8);
     slab.x += 0.5 * mod(floor(slab.y), 2.0);
     vec2 joint = abs(fract(slab) - 0.5);
     vec4 grain = texture2D(uRooms, vRoad / 37.0);
-    float tone = 0.12 + 0.05 * texture2D(uRooms, floor(slab) / 256.0 + 0.002).a * near + 0.03 * grain.a;
+    float tone = 0.05 + 0.06 * texture2D(uRooms, floor(slab) / 256.0 + 0.002).a * near + 0.04 * grain.a;
     tone *= 1.0 - 0.5 * near * step(0.47, max(joint.x, joint.y));
     vec3 paint = tone * vec3(0.9, 0.92, 1.05);
     float line = smoothstep(0.17, 0.15, abs(away - 9.75));
-    paint = mix(paint, vec3(0.3, 0.2, 0.05), line * (0.75 + 0.25 * step(0.3, fract(vRoad.x * 6.0)) * near));
+    paint = mix(paint, vec3(0.2, 0.13, 0.03), line * (0.75 + 0.25 * step(0.3, fract(vRoad.x * 6.0)) * near));
     float kerb = step(away, 7.76);
-    paint = mix(paint, vec3(0.32, 0.32, 0.36), kerb);
+    paint = mix(paint, vec3(0.2, 0.2, 0.24), kerb);
     vec3 color = paint * light;
 
     // Rain has left a film that mirrors the shops: follow the ray to the houses
@@ -130,7 +131,7 @@ const FRAGMENT = /* glsl */ `
     float puddle = smoothstep(0.42, 0.62, texture2D(uRooms, vRoad / vec2(410.0, 230.0) + 0.3).a);
     float rise = -ray.y * way;
     vec2 spot = vStreet + vec2(dot(ray, uForward) * way / ${(STREET.to - STREET.from).toFixed(1)}, clamp(rise * 0.5, 0.0, 9.0) / 32.0);
-    vec3 mirrored = texture2D(uStreetLight, spot).rgb * uNight + uHorizon * 0.4;
+    vec3 mirrored = texture2D(uStreetLight, spot).rgb * uNight + uHorizon * 0.15;
     float graze = 0.05 + 0.95 * pow(1.0 - clamp(-ray.y, 0.0, 1.0), 5.0);
     color += mirrored * graze * mix(0.22, 0.6, puddle) * step(away, 24.0) * (1.0 - kerb * 0.5);
     gl_FragColor = vec4(color, 1.0);

@@ -14,7 +14,7 @@ export const WHEELS = {
 }
 /** Where the sides end and the faces of nose and tail begin. */
 export const NOSE = -2.3
-export const TAIL = 2.32
+export const TAIL = 2.312
 
 // ——— Body ———
 
@@ -37,8 +37,8 @@ export const sill = curve([
   [-1, 0.2],
   [0, 0.208],
   [0.9, 0.226],
-  [1.8, 0.28],
-  [2.32, 0.35],
+  [1.8, 0.29],
+  [2.32, 0.41],
 ])
 const tuck = curve([
   [-2.3, 0.05],
@@ -87,8 +87,8 @@ export const shoulder = curve([
   [1, 0.955],
   [1.335, 0.985],
   [1.8, 0.982],
-  [2.1, 0.966],
-  [2.32, 0.975],
+  [2.1, 0.967],
+  [2.32, 0.99],
 ])
 const fillet = curve([
   [-2.3, 0.045],
@@ -111,8 +111,8 @@ const middle = curve([
   [1.3, 1],
   [1.8, 0.998],
   [2.05, 0.99],
-  [2.2, 0.996],
-  [2.32, 1.018],
+  [2.2, 1.003],
+  [2.32, 1.038],
 ])
 
 interface Slice {
@@ -163,7 +163,7 @@ function slice(z: number): Slice {
 function sideOf(s: Slice, y: number): number {
   const low = Math.max(0, (s.widest - y) / (s.widest - s.sill))
   const high = Math.max(0, (y - s.widest) / 0.2)
-  return s.half - s.tuck * low ** 2.3 - 0.006 * high ** 2.3 - s.lean * knee(y - s.crease, 0.012)
+  return s.half - s.tuck * low ** 2.3 - 0.006 * high ** 2.3 - s.lean * knee(y - s.crease, 0.008)
 }
 
 /** Half the width of the body at height `y`. */
@@ -185,12 +185,12 @@ export function topY(z: number, x: number): number {
 export function shift(x: number, y: number, z: number): number {
   const out = Math.abs(x)
   if (z < -1.87) {
-    const w = ((-1.87 - z) / 0.43) ** 2.5
-    return w * (0.095 * (out / 0.85) ** 2.4 + 0.1 * Math.max(0, (0.74 - y) / 0.44) ** 1.6)
+    const w = ((-1.87 - z) / 0.43) ** 2.2
+    return w * (0.09 * (out / 0.85) ** 2.4 + 0.045 * Math.max(0, (0.74 - y) / 0.44) ** 1.6)
   }
   if (z > 1.8) {
-    const w = ((z - 1.8) / 0.53) ** 2.5
-    return -w * (0.07 * (out / 0.88) ** 2.4 + 0.1 * Math.max(0, (0.95 - y) / 0.6) ** 1.4)
+    const w = ((z - 1.8) / 0.53) ** 2.2
+    return -w * (0.07 * (out / 0.88) ** 2.4 + 0.07 * Math.max(0, (0.95 - y) / 0.6) ** 1.4)
   }
   return 0
 }

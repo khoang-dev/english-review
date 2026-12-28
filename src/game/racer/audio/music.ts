@@ -1,4 +1,4 @@
-import { createEcho, Dial } from './desk'
+import { coarse, createEcho, Dial } from './desk'
 import type { Desk } from './desk'
 import {
   ARPEGGIOS,
@@ -96,7 +96,7 @@ class Band {
     this.out.gain.setTargetAtTime(MOOD_LEVEL[mood] * LEVEL, desk.now, FADE_IN[mood])
     this.out.connect(desk.music)
     const muffle = new BiquadFilterNode(context, { frequency: 15000, Q: 0.4 })
-    this.muffle = new Dial(muffle.frequency, 0.25)
+    this.muffle = new Dial(coarse(muffle.frequency), 0.25)
     muffle.connect(this.out)
     const pump = new GainNode(context)
     this.pump = pump.gain
@@ -106,23 +106,23 @@ class Band {
 
     // Every pad note comes from both sides, a little out of tune
     const padFilter = new BiquadFilterNode(context, { frequency: 500, Q: 0.7 })
-    this.padTone = new Dial(padFilter.frequency, 0.8)
+    this.padTone = new Dial(coarse(padFilter.frequency), 0.8)
     padFilter.connect(pump)
     const sides = [-0.7, 0.7].map((pan) => {
-      const gain = new GainNode(context, { gain: 0.055 })
+      const gain = new GainNode(context, { gain: 0.06 })
       gain.connect(new StereoPannerNode(context, { pan })).connect(padFilter)
       return gain
     })
     this.pads = [0, 1, 2, 3].map((voice) =>
       sides.map((side, i) => {
         const detune = (i ? 7 : -7) + voice * 1.5
-        return this.oscillator('sawtooth', side, detune).frequency
+        return coarse(this.oscillator('sawtooth', side, detune).frequency)
       }),
     )
 
-    this.bass = this.player(['sawtooth', 'square'], 0.3, pump)
+    this.bass = this.player(['sawtooth', 'square'], 0.2, pump)
     const echo = createEcho(context, STEP * 3, 0.42, 2600, pump)
-    this.arp = this.player(['triangle', 'sawtooth'], 0.13, pump, echo)
+    this.arp = this.player(['triangle', 'sawtooth'], 0.17, pump, echo)
     if (mood !== 'drive') return
     this.lead = this.player(['sawtooth', 'triangle'], 0.12, pump, echo)
   }
@@ -142,8 +142,8 @@ class Band {
     const volume = new GainNode(context, { gain: level })
     filter.connect(open).connect(volume)
     for (const node of to) volume.connect(node)
-    const pitch = types.map((type, i) => this.oscillator(type, filter, i * 5).frequency)
-    return { pitch, open: open.gain, tone: filter.frequency }
+    const pitch = types.map((type, i) => coarse(this.oscillator(type, filter, i * 5).frequency))
+    return { pitch, open: open.gain, tone: coarse(filter.frequency) }
   }
 
   stop(fade: number) {
@@ -205,9 +205,9 @@ class Band {
           1.3 - (step - 12) * 0.16,
         )
       const hat = scene.hat[step]
-      if (hat) this.hit('hat', time, hat * 0.16, 0.25)
+      if (hat) this.hit('hat', time, hat * 0.3, 0.25)
       const open = scene.openHat[step]
-      if (open) this.hit('openHat', time, open * 0.13, -0.2)
+      if (open) this.hit('openHat', time, open * 0.24, -0.2)
       const above = scene.bass[step]
       if (above !== undefined)
         this.note(
@@ -269,7 +269,7 @@ class Band {
   }
 
   private kick(at: number, level: number) {
-    this.hit('kick', at, level * 0.55)
+    this.hit('kick', at, level * 0.4)
     this.pump.setTargetAtTime(1 - 0.6 * level, at, 0.008)
     this.pump.setTargetAtTime(1, at + 0.07, 0.12)
   }
@@ -314,6 +314,6 @@ class Band {
   }
 }
 
-const LEVEL = 0.3
+const LEVEL = 0.085
 const MOOD_LEVEL: Record<Mood, number> = { calm: 0.75, wait: 0.7, drive: 1, end: 1 }
 const FADE_IN: Record<Mood, number> = { calm: 0.7, wait: 0.5, drive: 0.004, end: 0.004 }

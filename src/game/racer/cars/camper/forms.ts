@@ -1,12 +1,16 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  Group,
   LatheGeometry,
   MathUtils,
   Matrix4,
+  Mesh,
   Vector2,
   Vector3,
 } from 'three'
+import type { Material } from 'three'
+import { mirror } from '../../kit/geometry'
 import { skinAt } from './skin'
 import type { Spot } from './skin'
 
@@ -219,7 +223,7 @@ export const gap = (path: Flat[], width = 0.007, closed = false) =>
   )
 
 /** A part turned around +z; the profile goes from outside to the middle: `[radius, z]`. */
-export function turned(profile: readonly (readonly [number, number])[], segments = 32) {
+export function turned(profile: readonly (readonly [number, number])[], segments = 28) {
   return new LatheGeometry(
     profile.map(([radius, z]) => new Vector2(radius, z)),
     segments,
@@ -256,4 +260,18 @@ export function sticker(
       }),
     ),
   )
+}
+
+/** Gathers the pieces of the car by material; `weld` joins them at the end. */
+export class Parts {
+  readonly group = new Group()
+
+  add(material: Material, ...geometries: BufferGeometry[]) {
+    for (const geometry of geometries) this.group.add(new Mesh(geometry, material))
+  }
+
+  /** The same on the right and on the left. */
+  both(material: Material, ...geometries: BufferGeometry[]) {
+    for (const geometry of geometries) this.add(material, geometry, mirror(geometry))
+  }
 }

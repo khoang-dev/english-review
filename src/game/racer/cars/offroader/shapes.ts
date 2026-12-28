@@ -1,4 +1,17 @@
-import { BufferAttribute, BufferGeometry, Color, MathUtils, ShapeUtils, Vector3 } from 'three'
+import {
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  Group,
+  MathUtils,
+  Mesh,
+  ShapeUtils,
+  Vector2,
+  Vector3,
+} from 'three'
+import type { Material } from 'three'
+import { mirror } from '../../kit/geometry'
 
 /**
  * Shapes for bodywork made of flat panels. No edge is sharp: it is a narrow chamfer whose normals
@@ -67,7 +80,7 @@ export class Line {
     })
     bends.forEach(({ start, end, into, turn, radius, side }, i) => {
       if (turn) {
-        const smooth = MathUtils.clamp(Math.ceil(radius * 100), 1, 6)
+        const smooth = MathUtils.clamp(Math.round(radius * 50), 1, 4)
         const steps = Math.max(1, Math.round((turn / (Math.PI / 2)) * smooth))
         this.add({ start, along: into, side, radius }, turn * radius, steps)
       }
@@ -108,6 +121,17 @@ export class Line {
 
   steps(): Step[] {
     return this.marks.map((mark) => this.at(mark))
+  }
+
+  /** The first distance where the line passes a height, or a place along or across the car. */
+  where(axis: 'x' | 'y' | 'z', value: number): number {
+    const steps = this.steps()
+    const i = steps.findIndex(({ place }, k) => {
+      const next = steps[k + 1]?.place
+      return next && (place[axis] - value) * (next[axis] - value) <= 0
+    })
+    const [a, b] = [steps[i]!.place[axis], steps[i + 1]!.place[axis]]
+    return MathUtils.mapLinear(value, a, b, this.marks[i]!, this.marks[i + 1]!)
   }
 }
 
@@ -191,6 +215,8 @@ export interface SheetOptions {
   /** Width of the rounded edge, and how deep the edge reaches down. */
   edge?: number
   depth?: number
+  /** How deep the edges of the holes reach, if not as deep as the others. */
+  frame?: number
   /** Distance from the surface. */
   lift?: number
   /** Close it at the back as well, for things seen from both sides. */
@@ -273,7 +299,8 @@ function slice(points: Flat[], triangles: number[][], axis: 'x' | 'y', at: numbe
  * the gaps around it.
  */
 export function sheet(surface: Surface, corners: readonly Corner[], options: SheetOptions = {}) {
-  const { holes = [], edge = 0.005, depth = 0.018, lift = 0, back = false } = options
+  // Deep walls would mirror the sky in the gaps, which have to stay dark
+  const { holes = [], edge = 0.005, depth = edge + 0.002, lift = 0, back = false } = options
   const { us = [], vs = [], flip = false } = surface
   const facets = new Facets()
   const e = 0.001
@@ -299,10 +326,12 @@ export function sheet(surface: Surface, corners: readonly Corner[], options: She
 
   // The face, cut along the lines of the surface
   const [contour, ...openings] = loops.map((loop) =>
-    loop.filter(({ x, y }, i) => {
-      const before = loop.at(i - 1)!
-      return Math.hypot(x - before.x, y - before.y) > 1e-5
-    }),
+    loop
+      .filter(({ x, y }, k) => {
+        const before = loop.at(k - 1)!
+        return Math.hypot(x - before.x, y - before.y) > 1e-5
+      })
+      .map(({ x, y }) => new Vector2(x, y)),
   )
   const points: Flat[] = [contour!, ...openings].flat()
   let triangles: number[][] = ShapeUtils.triangulateShape(contour!, openings)
@@ -319,15 +348,14 @@ export function sheet(surface: Surface, corners: readonly Corner[], options: She
   }
 
   // The edge: a quarter circle, the wall, and at the back another quarter circle
-  const steps = MathUtils.clamp(Math.round(edge * 100), 1, 4)
+  const steps = MathUtils.clamp(Math.round(edge * 70), 1, 3)
   const quarter = Array.from({ length: steps + 1 }, (_, i) => ((i / steps) * Math.PI) / 2)
-  const rings = quarter.map((turn) => ({ turn, down: edge * (1 - Math.cos(turn)) }))
-  if (back)
-    for (const turn of quarter) {
-      rings.push({ turn: turn + Math.PI / 2, down: depth - edge * (1 - Math.sin(turn)) })
-    }
-  else if (depth > edge) rings.push({ turn: Math.PI / 2, down: depth })
-  for (const loop of loops) {
+  loops.forEach((loop, k) => {
+    const rings = quarter.map((turn) => ({ turn, down: edge * (1 - Math.cos(turn)) }))
+    if (back) {
+      for (const turn of quarter)
+        rings.push({ turn: turn + Math.PI / 2, down: depth - edge * (1 - Math.sin(turn)) })
+    } else rings.push({ turn: Math.PI / 2, down: k ? (options.frame ?? depth) : depth })
     const frames = loop.map((dot) => {
       const { normal, du, dv } = frame(dot)
       const out = du.normalize().multiplyScalar(dot.nx).addScaledVector(dv.normalize(), dot.ny)
@@ -344,7 +372,7 @@ export function sheet(surface: Surface, corners: readonly Corner[], options: She
       }),
     )
     for (let i = 0; i + 1 < rows.length; i++) facets.band(rows[i]!, rows[i + 1]!, true)
-  }
+  })
   return facets.build()
 }
 
@@ -361,12 +389,33 @@ export function plane(origin: Stop, u: Stop, v: Stop, flip = false): Surface {
   }
 }
 
+/**
+ * A profile [distance outwards, height] pulled along a line of the ground plan that runs round the
+ * car clockwise, seen from above. `u` is metres along the plan, `v` metres up the profile; `zero`
+ * says where they start.
+ */
+export function moulding(plan: Line, profile: Line, zero: { u: number; v: number }): Surface {
+  return {
+    at(u, v) {
+      const { place, along } = plan.at(u + zero.u)
+      const { x: out, y } = profile.at(v + zero.v).place
+      return new Vector3(place.x + along.z * out, y, place.z - along.x * out)
+    },
+    us: plan.marks.map((mark) => mark - zero.u),
+    vs: profile.marks.map((mark) => mark - zero.v),
+    flip: true,
+  }
+}
+
 const FACING: Surface = plane([0, 0, 0], [1, 0, 0], [0, 1, 0])
 
-/** A flat piece standing in the xy plane, `depth` thick, with its middle at z = 0. */
+/**
+ * A flat piece standing in the xy plane, `depth` thick, with its middle at z = 0. Without `back` it
+ * is open where it touches what lies behind.
+ */
 export function plate(corners: readonly Corner[], depth: number, options: SheetOptions = {}) {
   const edge = Math.min(options.edge ?? SOFT, depth * 0.49)
-  return sheet(FACING, corners, { ...options, edge, depth, lift: depth / 2, back: true })
+  return sheet(FACING, corners, { back: true, ...options, edge, depth, lift: depth / 2 })
 }
 
 // ——— Bars, tubes and turned parts ———
@@ -377,15 +426,13 @@ export interface SweepOptions {
   closed?: boolean
   /** Close the ends. */
   caps?: boolean
-  /** Whether the section is a loop. */
-  loop?: boolean
   /** Scales the section along the way, 0 to 1. */
   size?: (t: number) => number
 }
 
 /** Pulls a section along a path. Seen along the path, x of the section is to the right. */
 export function sweep(section: Dot[], path: Step[], options: SweepOptions = {}): BufferGeometry {
-  const { closed = false, caps = true, loop = true, size } = options
+  const { closed = false, caps = true, size } = options
   const facets = new Facets()
   const up = new Vector3(...((options.up?.slice(0, 3) ?? [0, 1, 0]) as [number, number, number]))
   if (Math.abs(up.dot(path[0]!.along)) > 0.95) up.set(1, 0, 0)
@@ -419,17 +466,17 @@ export function sweep(section: Dot[], path: Step[], options: SweepOptions = {}):
     for (let k = 1; k + 1 < cap.length; k++) facets.triangle(cap[0]!, cap[k]!, cap[k + 1]!)
     rows.push(...(end < 0 ? [cap, side] : [side, cap]))
   })
-  for (let i = 0; i + 1 < rows.length; i++) facets.band(rows[i]!, rows[i + 1]!, loop)
-  if (closed) facets.band(rows.at(-1)!, rows[0]!, loop)
+  for (let i = 0; i + 1 < rows.length; i++) facets.band(rows[i]!, rows[i + 1]!, true)
+  if (closed) facets.band(rows.at(-1)!, rows[0]!, true)
   return facets.build()
 }
 
-/** A bar with the given section along some corners. */
+/** A bar with the given section (counterclockwise) along some corners. */
 export const bar = (
   section: readonly Corner[],
   stops: readonly Stop[],
   options: SweepOptions = {},
-) => sweep(outline(section, options.loop ?? true), new Line(stops, options.closed).steps(), options)
+) => sweep(outline(section), new Line(stops, options.closed).steps(), options)
 
 /** A round tube along some corners. */
 export const tube = (
@@ -441,7 +488,7 @@ export const tube = (
 
 /** A coil spring that stands on y = 0. */
 export function coil(radius: number, height: number, turns: number, wire: number): BufferGeometry {
-  const steps = turns * 9
+  const steps = turns * 6
   const at = (t: number) =>
     new Vector3(
       Math.cos(t * turns * Math.PI * 2) * radius,
@@ -454,7 +501,7 @@ export function coil(radius: number, height: number, turns: number, wire: number
       .sub(at(i / steps - 1e-3))
       .normalize(),
   }))
-  return sweep(circle(wire, 5), path)
+  return sweep(circle(wire, 3), path, { caps: false })
 }
 
 /**
@@ -535,6 +582,10 @@ export function block(width: number, height: number, depth: number, soft = 0.006
   return facets.build()
 }
 
+/** A plain box for what is too small or too dark to show its edges. */
+export const box = (width: number, height: number, depth: number): BufferGeometry =>
+  new BoxGeometry(width, height, depth)
+
 /** Gives a shape a colour of its own, for parts that share one material. */
 export function tint(geometry: BufferGeometry, color: string): BufferGeometry {
   const { r, g, b } = new Color(color)
@@ -542,4 +593,18 @@ export function tint(geometry: BufferGeometry, color: string): BufferGeometry {
   const colors = new Float32Array(count * 3)
   for (let i = 0; i < count; i++) colors.set([r, g, b], i * 3)
   return geometry.setAttribute('color', new BufferAttribute(colors, 3))
+}
+
+/** Collects the parts of the car, to be welded together by material. */
+export class Parts {
+  readonly group = new Group()
+
+  add(material: Material, ...geometries: BufferGeometry[]) {
+    for (const geometry of geometries) this.group.add(new Mesh(geometry, material))
+  }
+
+  /** The same parts on the right, as given, and on the left. */
+  both(material: Material, ...geometries: BufferGeometry[]) {
+    this.add(material, ...geometries, ...geometries.map(mirror))
+  }
 }

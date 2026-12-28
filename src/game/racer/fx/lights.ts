@@ -30,6 +30,7 @@ const vertexShader = /* glsl */ `
   uniform float uCalm;
   varying vec4 vLight;
   varying vec3 vAt;
+  varying float vFoot;
   flat varying float vKind;
 
   vec3 seen(vec3 p) {
@@ -51,6 +52,7 @@ const vertexShader = /* glsl */ `
     vShape = vec3(0.0);
     vAt = vec3(position.x, position.y * 2.0 - 1.0, k);
     vKind = aMore.y;
+    vFoot = 1.0;
     if (k < 0.0 || k >= 1.0) return;
 
     float tint = aMore.z, seed = aMore.w;
@@ -94,13 +96,15 @@ const vertexShader = /* glsl */ `
         p.y = 0.05;
         view = seen(p + vec3(vAt.x, 0.0, vAt.y) * size);
       } else if (vKind > 1.5 && vKind < 2.5) {
+        // Fades where it meets the road
+        vFoot = smoothstep(0.0, 1.6, p.y + vAt.y * size);
         view = seen(p + vec3(vAt.xy, 0.0) * size);
       } else {
         view = seen(p);
         view.xy += vAt.xy * size;
       }
       fade = (1.0 - k) * (1.0 - k);
-      if (vKind > 4.5) fade = (1.0 - k) * (0.35 + 0.65 * abs(sin(uNow * 9.0 + seed * 40.0)));
+      if (vKind > 4.5) fade = smoothstep(2.0, 5.0, -view.z) * (1.0 - k) * (0.35 + 0.65 * abs(sin(uNow * 9.0 * (1.0 - uCalm) + seed * 40.0)));
     }
     #ifdef WORLD
       fade *= 0.35 + 0.65 * through(-view.z);
@@ -116,6 +120,7 @@ const fragmentShader = /* glsl */ `
   ${SOFT_LINE}
   varying vec4 vLight;
   varying vec3 vAt;
+  varying float vFoot;
   flat varying float vKind;
   void main() {
     float light;
@@ -127,8 +132,11 @@ const fragmentShader = /* glsl */ `
       light = edge * edge * (0.35 + 0.65 * edge * edge);
     } else if (vKind < 3.5) {
       // Sharp outside, a veil inside, thinner as it grows
-      float thin = mix(6.0, 26.0, vAt.z);
-      light = smoothstep(1.0, 0.94, d) * (pow(min(1.0, d / 0.95), thin) + 0.12 * d * d);
+      float thin = mix(14.0, 46.0, vAt.z);
+      light = smoothstep(1.0, 0.95, d) * (pow(min(1.0, d / 0.96), thin) + 0.03 * d * d);
+      // Uneven, so that it looks like a wave and not like a bubble
+      float around = atan(vAt.y, vAt.x);
+      light *= vFoot * (0.45 + 0.3 * sin(around * 3.0 + 1.0) + 0.25 * sin(around * 7.0 + 2.0));
     } else {
       vec2 arm = abs(vAt.xy);
       float edge = max(0.0, 1.0 - d);

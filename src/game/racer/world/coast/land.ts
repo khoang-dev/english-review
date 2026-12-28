@@ -14,6 +14,8 @@ const { clamp, lerp, smoothstep } = MathUtils
 export const LAND_FROM = -420
 /** Here the mountain with the tunnel begins (bridge/mountain.ts). */
 export const LAND_TO = 1600
+/** Where the road comes out of the hill behind the start (behind.ts). */
+export const MOUTH = -176
 /** Where our ground starts: under the shoulder of the road. */
 const INNER = 8.3
 
@@ -175,8 +177,11 @@ function surface(s: number, x: number): number {
   return height + lean * x
 }
 
-/** The road ends behind the start; a low hill closes the gap. */
-const behind = (s: number) => smoothstep(-s, 243, 276) * 5.5
+/** Behind the start the road comes out of a hill, which hides its end. */
+const behind = (s: number) =>
+  s > MOUTH
+    ? 0
+    : smoothstep(MOUTH - s, 1, 9) * 13 + smoothstep(MOUTH - s, 12, 70) * 9 + noise(s / 13, 77) * 2
 
 /** The natural hill on the right. */
 export function hill(s: number, x: number): number {
@@ -186,7 +191,7 @@ export function hill(s: number, x: number): number {
   height += fbm(s / 46, x / 39 + 9.7, 3) * 4.6 * smoothstep(d, 6, 50)
   height += noise(s / 9, x / 8) * 0.4 * smoothstep(d, 2, 10)
   // Beyond the ridge it falls, which hides the end
-  return height - smoothstep(d, 205, 262) * 26 + behind(s) * smoothstep(-d, -40, 0)
+  return height - smoothstep(d, 205, 262) * 26 + behind(s) * smoothstep(-d, -95, -4)
 }
 
 /** A point of a line across the land, and what the ground is made of there (0 to 1). */
@@ -207,7 +212,7 @@ const BEACH = 8
 
 /** From the road over the edge of the cliff and the beach into the water. `x` grows outwards. */
 function seaSide(s: number, line: Spot[]) {
-  const inner = s < TRACK_FROM ? 0 : INNER
+  const inner = s < MOUTH ? 0 : INNER
   const lip = Math.max(
     11,
     edge(s) + noise(s / 41, 3.7) * 4 + noise(s / 17, 9.1) * 2 + noise(s / 6.3, 1.9) * 0.8,
@@ -218,7 +223,7 @@ function seaSide(s: number, line: Spot[]) {
   for (let i = 0; i < VERGE; i++) {
     const x = lerp(inner, lip, (i / (VERGE - 1)) ** 1.25)
     let y = surface(s, -Math.min(x, 9.5)) - (x < 8.7 ? 0.12 : 0.03)
-    y += behind(s) * smoothstep(-x, -60, -10)
+    y += behind(s) * smoothstep(-x, -62, -14)
     y += rising * smoothstep(x, 11, lip * 0.62) * (1 - 0.35 * smoothstep(x, lip * 0.62, lip))
     y -= 2.3 * smoothstep(x, from, lip)
     y += fbm(s / 11, x / 11, 3) * 0.8 * smoothstep(x, 10, 18)
@@ -269,7 +274,7 @@ export const TERRACES = [12.4, 17, 22.5, 28.5, 35, 42, 49, 56, NEAR] as const
 
 /** From the road up the hills, as far as NEAR. */
 function landSide(s: number, line: Spot[]) {
-  const inner = s < TRACK_FROM ? 0 : INNER
+  const inner = s < MOUTH ? 0 : INNER
   const back = behind(s)
   ;[inner, 9.4, 10.5, 11.7].forEach((x, i) => {
     const ditch = [-0.12, -0.03, -0.24, -0.08][i]!

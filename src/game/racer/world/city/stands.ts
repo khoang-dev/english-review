@@ -68,6 +68,21 @@ export function buildStands({ shapes, glows, light, signs }: Kit) {
         box(-0.2, 4.6, 6.6, 6.8)
         shapes.color('#ffe9cf', 5)
         box(0, 0.14, 6.52, 6.6)
+        // A flag on every post, blown to the back
+        const color = dice.pick(CLOTHES)
+        shapes.color('#d8d4e8').post(out(side, 4.4), -0.1, 6.8, 9.6, 0.04, 0.03, 4)
+        shapes.color(color, 0.35)
+        for (const turn of [0, 1])
+          for (let k = 0; k < 3; k++) {
+            const wave = [0, 0.22, 0.05, 0.3]
+            const x = out(side, 4.4)
+            const [a, b] = turn ? [k + 1, k] : [k, k + 1]
+            shapes.quad(
+              [x + wave[a]!, 8.4 - a * 0.05, a * 0.62],
+              [wave[b]! - wave[a]!, (a - b) * 0.05, (b - a) * 0.62],
+              [0, 1.05, 0],
+            )
+          }
         light.add(side, s + 4, 3, new Color('#ffdcb8'), 0.9, 7)
       }
     }
@@ -106,10 +121,10 @@ function fan() {
   origin.x.set(1, 0, 0)
   origin.z.set(0, 0, 1)
   const shapes = new Shapes().at({ ...origin, y: origin.y.clone() })
-  shapes.color('#ffffff').post(0, 0, 0, 1.05, 0.24, 0.17, 6, true)
-  shapes.color('#e2b08c', 0.02).ball(0, 1.24, 0, 0.13, 1.15, 6, 4)
-  shapes.color('#ffffff').rod([-0.2, 0.95, 0], [-0.34, 1.5, 0.05], 0.05, 4)
-  shapes.rod([0.2, 0.95, 0], [0.32, 1.52, 0.05], 0.05, 4)
+  shapes.color('#ffffff').post(0, 0, 0, 1.05, 0.24, 0.17, 5, true)
+  shapes.color('#d9a27c', 0.12).ball(0, 1.24, 0, 0.13, 1.15, 5, 3)
+  shapes.color('#ffffff').rod([-0.2, 0.95, 0], [-0.34, 1.5, 0.05], 0.055, 3)
+  shapes.rod([0.2, 0.95, 0], [0.32, 1.52, 0.05], 0.055, 3)
   return shapes.build()
 }
 
@@ -127,7 +142,7 @@ export function createCrowd(uniforms: CityUniforms, { density, calm }: Detail): 
   for (const side of SIDES)
     for (const [from, to] of PARTS)
       for (let row = 0; row < ROWS; row++)
-        for (let s = from + 0.6; s < to - 0.4; s += 0.68 / density) {
+        for (let s = from + 0.6; s < to - 0.4; s += 0.8 / density) {
           if (dice.chance(0.1)) continue
           const at = standing(
             s + dice.range(-0.12, 0.12),
@@ -143,7 +158,7 @@ export function createCrowd(uniforms: CityUniforms, { density, calm }: Detail): 
               .setPosition(at.origin),
           )
           spots.push(lightU(s), lightV(side, 2 + row), dice.next(), calm ? 0.25 : 1)
-          colors.push(new Color(dice.pick(CLOTHES)).multiplyScalar(dice.range(0.55, 1)))
+          colors.push(new Color(dice.pick(CLOTHES)).multiplyScalar(dice.range(0.3, 0.75)))
         }
   const geometry = fan()
   geometry.deleteAttribute('street')

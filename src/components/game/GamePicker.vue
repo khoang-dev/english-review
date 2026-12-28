@@ -2,10 +2,17 @@
 import { RightOutlined } from '@ant-design/icons-vue'
 import { tabRoute } from '@/router/tabs'
 import christmasCover from '@/assets/games/christmas.webp'
+import racerCover from '@/assets/games/racer.webp'
 import redLightCover from '@/assets/games/red-light.webp'
 import wordRunCover from '@/assets/games/word-run.webp'
 
 const games = [
+  {
+    id: 'racer',
+    title: 'Sunset Racer',
+    text: 'Pick a car and race from the coast into the neon city. The right word gives you nitro.',
+    cover: racerCover,
+  },
   {
     id: 'christmas',
     title: 'Light the Tree',

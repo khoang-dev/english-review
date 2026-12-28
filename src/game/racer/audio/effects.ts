@@ -1,3 +1,4 @@
+import { coarse } from './desk'
 import type { Desk } from './desk'
 import { BELL } from './samples'
 import { BEAT, hertz } from './song'
@@ -5,7 +6,7 @@ import { BEAT, hertz } from './song'
 /** Everything that sounds once: start lights, answers, nitro, rivals and the finish. */
 
 /** Bells climb through these notes (C major without half steps), so they fit every chord. */
-const LADDER = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96, 98, 100]
+const LADDER = [67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96]
 
 /** Notes of the fanfares: [beat, MIDI number, length in beats]. */
 type Tune = readonly (readonly [beat: number, note: number, beats: number])[]
@@ -90,7 +91,7 @@ export class Effects {
     const { at = desk.now, seconds, level, pan = [0, 0] } = options
     const source = new AudioBufferSourceNode(context, { buffer: desk.samples.get('noise') })
     const filter = new BiquadFilterNode(context, { type: 'bandpass', frequency: tone[0], Q: 0.7 })
-    filter.frequency.setValueAtTime(tone[0], at)
+    coarse(filter.frequency).setValueAtTime(tone[0], at)
     filter.frequency.exponentialRampToValueAtTime(tone[1], at + peakAt)
     filter.frequency.exponentialRampToValueAtTime(tone[2], at + seconds)
     const gain = new GainNode(context, { gain: 0 })
@@ -159,9 +160,9 @@ export class Effects {
   nitro() {
     const { desk } = this
     const at = desk.now
-    desk.hit('kick', desk.effects, { at, level: 0.36, rate: 0.72 })
-    desk.hit('pop', desk.effects, { at: at + 0.02, level: 0.2, rate: 0.7 })
-    this.whoosh([240, 2600, 700], 0.3, { seconds: 1.15, level: 0.5 })
+    desk.hit('kick', desk.effects, { at, level: 0.22, rate: 0.72 })
+    desk.hit('pop', desk.effects, { at: at + 0.02, level: 0.08, rate: 0.7 })
+    this.whoosh([240, 2600, 700], 0.3, { seconds: 1.15, level: 0.85 })
   }
 
   /** A rival falls behind; `loop` is the sound of its engine. */
@@ -170,14 +171,14 @@ export class Effects {
     const { context } = desk
     const at = desk.now
     const pan: [number, number] = [side * 0.35, side * 0.95]
-    this.whoosh([420, 1500, 300], 0.13, { at, seconds: 0.75, level: 0.36, pan })
+    this.whoosh([420, 1500, 300], 0.13, { at, seconds: 0.75, level: 0.6, pan })
     if (!loop) return
     const source = new AudioBufferSourceNode(context, { buffer: loop, loop: true })
     const rate = 0.65 + Math.random() * 0.25
     source.playbackRate.setValueAtTime(rate * 1.16, at)
     source.playbackRate.linearRampToValueAtTime(rate * 0.82, at + 0.32)
     const filter = new BiquadFilterNode(context, { frequency: 1600, Q: 0.5 })
-    filter.frequency.setTargetAtTime(420, at + 0.12, 0.18)
+    coarse(filter.frequency).setTargetAtTime(420, at + 0.12, 0.18)
     const gain = new GainNode(context, { gain: 0 })
     gain.gain.setTargetAtTime(0.2, at, 0.045)
     gain.gain.setTargetAtTime(0, at + 0.14, 0.14)
@@ -196,25 +197,25 @@ export class Effects {
       for (const [beat, note, beats] of tune)
         this.note(note, at + beat * BEAT, beats * BEAT * 1.1, level, cutoff)
     }
-    const drum = (beat: number, level: number, rate = 0.6) =>
+    const drum = (beat: number, level: number, rate = 0.85) =>
       desk.hit('tom', desk.effects, { at: at + beat * BEAT, level, rate })
 
     if (place === 1) {
-      play(WINNER, 0.1, 2300)
-      play(WINNER_BELOW, 0.065, 1700)
-      for (const beat of [0, 0.5, 1, 2, 2.5, 3, 4, 4.67]) drum(beat, beat === 4.67 ? 0.5 : 0.28)
+      play(WINNER, 0.14, 2600)
+      play(WINNER_BELOW, 0.09, 1900)
+      for (const beat of [0, 0.5, 1, 2, 2.5, 3, 4, 4.67]) drum(beat, beat === 4.67 ? 0.3 : 0.16)
       desk.hit('crash', desk.effects, { at: at + 4.67 * BEAT, level: 0.2 })
       for (const [i, note] of [84, 88, 91, 96, 100].entries())
         this.bell(note, at + 5 * BEAT + i * 0.09, 0.1, (i - 2) * 0.3)
     } else if (place <= 3) {
-      play(PODIUM, 0.075, 1800)
-      for (const beat of [0, 1, 2, 3, 4]) drum(beat, beat === 4 ? 0.36 : 0.2)
+      play(PODIUM, 0.11, 2100)
+      for (const beat of [0, 1, 2, 3, 4]) drum(beat, beat === 4 ? 0.22 : 0.12)
       for (const [i, note] of [84, 88, 91].entries())
         this.bell(note, at + 4 * BEAT + i * 0.09, 0.09, (i - 1) * 0.3)
     } else
       for (const [beat, note, beats] of FRIENDLY) {
-        this.bell(note + 12, at + beat * BEAT, 0.12)
-        this.note(note, at + beat * BEAT, beats * BEAT, 0.03, 900)
+        this.bell(note + 12, at + beat * BEAT, 0.18)
+        this.note(note, at + beat * BEAT, beats * BEAT, 0.05, 1000)
       }
     // Fireworks far away
     if (place > 3) return

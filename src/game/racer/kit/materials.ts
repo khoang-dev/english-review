@@ -24,7 +24,7 @@ const PASSING_PARS = /* glsl */ `
       float t = (uLampHeight - from.y) / u;
       float soft = 0.05 + t * 0.012;
       float x = abs(side + r * t) - 3.4;
-      float s = abs(fract((along + f * t) / uLampSpacing) - 0.5) * 2.0;
+      float s = 1.0 - abs(fract((along + f * t) / uLampSpacing) - 0.5) * 2.0;
       float strip = smoothstep(0.42 + soft, 0.42 - soft, abs(x)) * smoothstep(0.62 + soft, 0.62 - soft, s);
       light += uLampColor * strip * uLamps * 7.0 * exp(-t * 0.03);
     }
@@ -144,7 +144,7 @@ export type Trims = ReturnType<typeof createTrims>
 /** Head and tail lights together; above 1 they bloom. `on` is 0 by day and 1 at night. */
 export function setLamps(trims: Trims, on: number, braking: boolean) {
   trims.headlight.emissiveIntensity = 0.35 + on * 5
-  trims.taillight.emissiveIntensity = braking ? 7 : 0.45 + on * 2.6
+  trims.taillight.emissiveIntensity = braking ? 4.2 : 0.45 + on * 2.2
   trims.indicator.emissiveIntensity = 0.15 + on * 0.8
 }
 

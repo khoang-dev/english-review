@@ -40,12 +40,12 @@ const PUFF_VERTEX = /* glsl */ `
   varying vec4 vBody;
   flat varying vec4 vPick;
   /** Put a corner of a puff that is round in the picture; gives its height above the road. */
-  float corner(inout vec3 view, float high, float size) {
+  float corner(inout vec3 view, float high, vec2 size) {
     vAt = vec2(position.x, position.y * 2.0 - 1.0);
     view.xy += vAt * size;
     vec3 side = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
     vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-    return high + dot(side * vAt.x + up * vAt.y, uUp) * size;
+    return high + dot(side * vAt.x * size.x + up * vAt.y * size.y, uUp);
   }
 `
 
@@ -68,7 +68,7 @@ const smokeVertex = /* glsl */ `
     p.y = max(p.y, size * 0.42);
     vec3 mvPosition = toView(p);
     float near = -mvPosition.z;
-    float high = corner(mvPosition, p.y, size);
+    float high = corner(mvPosition, p.y, vec2(size));
 
     float angle = seed * 6.28 + aMore.y * age;
     vTurn = vec4(cos(angle), sin(angle), 0.0, 0.0);
@@ -76,8 +76,10 @@ const smokeVertex = /* glsl */ `
     vSun = normalize((viewMatrix * vec4(uSunDirection, 0.0)).xyz);
     // At night: lamps, signs, the sky, and the red of the tail lights next to the car
     vec3 tail = p - vec3(uPlayerX, 0.7, uTail);
-    vAround = lampsAt(p) * 1.3 + neonAt(p) * 0.3 + mix(uZenith, uHorizon, 0.5) * 0.55
-      + vec3(1.0, 0.06, 0.04) * uNight * 0.9 / (1.0 + dot(tail, tail) * 0.9);
+    vec3 signs = neonAt(p);
+    vAround = lampsAt(p) * 1.6 + mix(vec3(dot(signs, vec3(0.33))), signs, 0.6) * 0.32
+      + mix(uZenith, uHorizon, 0.5) * 0.75
+      + vec3(1.0, 0.08, 0.05) * uNight * 0.4 / (1.0 + dot(tail, tail) * 1.6);
     float fade = smoothstep(0.0, 0.06, k) * pow(1.0 - k, 1.6) * smoothstep(0.9, 4.5, near);
     vBody = vec4(aLook.x * fade, high, aLook.y * pow(1.0 - k, 4.0), k);
     if (fade < 0.004) return;
@@ -94,10 +96,11 @@ const smokeFragment = /* glsl */ `
     vec4 cloud = puff();
     // Wisps: the noise eats into thin parts, more of them as it ages
     float eaten = texture2D(uNoise, vAt * 0.42 + vPick.w * 3.0).b;
-    float solid = smoothstep(0.0, 0.75, cloud.a - eaten * mix(0.15, 0.6, vBody.w));
+    float solid = smoothstep(0.02, 1.0, cloud.a - eaten * mix(0.25, 0.8, vBody.w));
     solid *= vBody.x * smoothstep(0.0, 0.45, vBody.y);
     if (solid < 0.002) discard;
-    vec3 color = uSunColor * litFrom(vSun, cloud) * 0.55 + vAround * (0.45 + 0.55 * cloud.b);
+    vec3 sun = mix(uSunColor, vec3(dot(uSunColor, vec3(0.36))), 0.35);
+    vec3 color = sun * (0.2 + litFrom(vSun, cloud) * 0.75) + vAround * (0.55 + 0.45 * cloud.b);
     // Burning gas: bright yellow inside, red outside
     float heat = vBody.z * cloud.a * cloud.a;
     color = mix(color, vec3(5.0, 2.0, 0.45) * heat * heat + vec3(2.4, 0.35, 0.05) * heat,
@@ -120,16 +123,18 @@ const mistVertex = /* glsl */ `
     vec3 p;
     p.z = mod(aSeed.z * 110.0 - uDriven, 110.0) + 2.0;
     p.x = (aSeed.x * 2.0 - 1.0) * 15.0 + sin(uNow * 0.12 + aSeed.w * 9.0) * 1.5;
-    p.y = 0.6 + aSeed.y * 2.6;
-    float size = 5.0 + 5.0 * aSeed.w;
+    p.y = 0.6 + aSeed.y * 3.2;
+    vec2 size = vec2(9.0, 2.6) * (0.8 + 0.7 * aSeed.w);
     vec3 view = toView(p);
     float near = -view.z;
     float high = corner(view, p.y, size);
-    float angle = aSeed.w * 6.28 + uNow * 0.05;
+    float angle = step(0.5, aSeed.w) * 3.14 + 0.25 * sin(uNow * 0.1 + aSeed.w * 20.0);
     vTurn = vec4(cos(angle), sin(angle), 0.0, 0.0);
     vPick = vec4(aSeed.x, 0.5 + 0.5 * sin(uNow * 0.2 + aSeed.y * 9.0), 0.4, aSeed.z);
     vSun = vec3(0.0, 1.0, 0.0);
-    vAround = neonAt(p) * 0.8 + lampsAt(p) * 0.5 + uHorizon * 0.35;
+    vec3 signs = neonAt(p);
+    vAround = mix(vec3(dot(signs, vec3(0.33))), signs, 0.65) * 0.7 + lampsAt(p) * 0.5
+      + uHorizon * 0.3;
     float fade = uMist * smoothstep(9.0, 24.0, near) * smoothstep(112.0, 70.0, p.z);
     vBody = vec4(fade, high, 0.0, 0.0);
     gl_Position = fade > 0.004 ? projectionMatrix * vec4(view, 1.0) : NOWHERE;
@@ -140,7 +145,7 @@ const mistFragment = /* glsl */ `
   ${PUFF}
   void main() {
     vec4 cloud = puff();
-    float solid = cloud.a * smoothstep(0.0, 1.6, vBody.y) * vBody.x;
+    float solid = cloud.a * cloud.a * smoothstep(0.0, 1.6, vBody.y) * vBody.x;
     gl_FragColor = vec4(vAround * (0.4 + 0.6 * cloud.b), solid * 0.16);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -162,7 +167,7 @@ export class Smoke {
     private readonly space: Space,
     puffs: Texture,
     noise: Texture,
-    amount: number,
+    private readonly amount: number,
     playerX: { value: number },
   ) {
     this.uniforms = {
@@ -205,7 +210,7 @@ export class Smoke {
     // The first moment of a slide makes a cloud, then it streams
     const fresh = now - this.last > 0.2 ? 5 : 0
     this.last = now
-    this.rest += 75 * Math.min(dt, 0.05) * amount
+    this.rest += 75 * this.amount * Math.min(dt, 0.05) * amount
     const { piece } = this
     const count = fresh + Math.floor(this.rest)
     this.rest -= Math.floor(this.rest)
@@ -224,10 +229,10 @@ export class Smoke {
       piece.life = MathUtils.randFloat(0.9, 1.7) * (0.6 + 0.4 * amount)
       const size = MathUtils.randFloat(0.8, 1.25)
       piece.look.set(
-        MathUtils.randFloat(0.4, 0.75) * (0.4 + 0.6 * amount),
+        MathUtils.randFloat(0.26, 0.5) * (0.4 + 0.6 * amount),
         0,
-        0.28 * size,
-        2 * size,
+        0.3 * size,
+        2.5 * size,
       )
       this.puff()
     }

@@ -83,7 +83,7 @@ export interface Spot {
   size: number
 }
 
-export interface Headland {
+interface Headland {
   geometry: BufferGeometry
   /** Where bushes and pines stand. */
   bushes: Spot[]
@@ -135,9 +135,11 @@ export function createHeadland(density: number): Headland {
         .add({ x: 0, y: 0, z: near - deep })
       net.add(place, open, 1)
       if (row < 2 || into > 175 || beside < 7) continue
-      const flat = share > 0.38 && share < 0.44 ? 1 : 1 - steep
-      if (random() < density * (0.05 + flat * 0.2) && random() < 0.75)
-        bushes.push({ place, size: random(1.3, 3.4) * (into > 60 ? 1.5 : 1) })
+      const flat = share > 0.35 && share < 0.45 ? 1 : 1 - steep
+      // In thickets on the ledges and the summit, hardly any on the cliffs
+      const thick = MathUtils.smoothstep(cloud(x / 19, into / 13 + 4, 2), -0.15, 0.35)
+      if (random() < density * (0.004 + flat * thick * 0.42))
+        bushes.push({ place, size: random(0.35, 1) ** 1.5 * (into > 60 ? 6 : 4) })
       else if (flat > 0.3 && random() < 0.022) pines.push({ place, size: random(0.8, 1.35) })
     }
   })
@@ -179,7 +181,7 @@ export const SHORE = ZONES.bridge[0] + 14
 const OUTWARDS = [0, 0.5, 1.1, 1.9, 2.8, 4, 5.6, 8, 12, 18, 27, 40, 58, 80, 100, 116]
 
 /** Distance from the middle of the road to the foot of the rock: the cutting opens up. */
-export const cutFoot = (s: number) =>
+const cutFoot = (s: number) =>
   10.3 + 11 * MathUtils.smoothstep(s, ZONES.tunnel[1] + 6, ZONES.bridge[0])
 
 /** The rock on both sides between the tunnel and the shore, open to the bridge. */

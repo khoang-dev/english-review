@@ -1,9 +1,11 @@
 import { MathUtils, Vector3 } from 'three'
-import type { BufferGeometry } from 'three'
-import { mirror } from '../../kit/geometry'
+import type { BufferGeometry, Material } from 'three'
 import { Hull, NOSE, RING } from './hull'
 import type { SkinSpot } from './hull'
-import { sweep, stations, trimmed } from './surface'
+import type { Materials } from './materials'
+import { panel, vec } from './shapes'
+import type { Parts } from './shapes'
+import { stations, sweep, trimmed } from './surface'
 import type { Profile, Spot } from './surface'
 
 /** The painted bodywork with its openings: wheels, mouth, headlamps and cockpit. */
@@ -13,7 +15,22 @@ export const WHEEL = 0.32
 /** Radius of the wheel openings. */
 export const ARCH = 0.357
 
-const MOUTH = { x: 0.33, y: 0.086, at: 0.408 }
+export const MOUTH = { x: 0.33, y: 0.086, at: 0.408 }
+
+/** The rolled lip around a wheel opening, and the dark line of a gap. */
+const LIP: Profile = [
+  [0.017, 0.0004],
+  [0.011, 0.004],
+  [0.005, 0.0062],
+  [0, 0.005],
+  [-0.003, 0],
+  [-0.003, -0.03],
+]
+const SEAM: Profile = [
+  [0.0035, 0.001],
+  [0, 0.0022],
+  [-0.0035, 0.001],
+]
 
 /** Distance to the edge of the cockpit seen from above; below 0 inside of it. */
 function cockpitEdge(x: number, z: number): number {
@@ -75,12 +92,12 @@ export class Body {
       centre,
       long,
       wide,
-      edge: hull.outline(centre, centre.normal, place, 40),
+      edge: hull.outline(centre, centre.normal, place, 32),
     }
 
-    this.cockpit = Array.from({ length: 49 }, (_, i) => {
+    this.cockpit = Array.from({ length: 39 }, (_, i) => {
       // Rays from the middle of the cockpit
-      const angle = Math.PI * (i / 48)
+      const angle = Math.PI * (i / 38)
       let [low, high] = [0.1, 1.2]
       const x = (r: number) => Math.sin(angle) * r
       const z = (r: number) => 0.18 - Math.cos(angle) * r
@@ -110,27 +127,81 @@ export class Body {
     return free
   }
 
-  /** The painted skin, both halves. */
-  skin(): BufferGeometry[] {
-    const cells = [1, 1, 1, 3, 3, 4, 4, 4, 5, 5, 5, 4, 3, 3]
+  /** The painted skin, right half. */
+  private skin(): BufferGeometry {
+    const cells = [1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 3, 2, 2]
     const us = cells.flatMap((n, i) => Array.from({ length: n }, (_, k) => i + k / n))
-    const vs = Array.from({ length: 121 }, (_, i) => i / 120)
-    const right = trimmed(this.hull.spot, [...us, RING], vs, this.free)
-    return [right, mirror(right)]
+    const vs = Array.from({ length: 77 }, (_, i) => i / 76)
+    return trimmed(this.hull.spot, [...us, RING], vs, this.free)
   }
 
   /** The edge of a wheel opening, from front to back over the wheel. */
-  arch(axle: number, radius = ARCH, steps = 40): SkinSpot[] {
+  private arch(axle: number, steps = 26): SkinSpot[] {
     const down = 0.19
     return Array.from({ length: steps + 1 }, (_, i) => {
       const angle = MathUtils.lerp(-down, Math.PI + down, i / steps)
-      return this.hull.side(axle - Math.cos(angle) * radius, WHEEL + Math.sin(angle) * radius)
+      return this.hull.side(axle - Math.cos(angle) * ARCH, WHEEL + Math.sin(angle) * ARCH)
     })
   }
 
-  /** A profile along a line on the right side, and the same on the left. */
-  both(path: Spot[], profile: Profile, size?: (t: number) => number): BufferGeometry[] {
-    const right = sweep(stations(path), profile, { size })
-    return [right, mirror(right)]
+  /** Skin, rolled edges and the dark insides of the wheel openings. */
+  build(parts: Parts, { coat, dark }: Materials) {
+    parts.both(coat, this.skin())
+    for (const axle of AXLES) {
+      const edge = this.arch(axle)
+      parts.both(coat, sweep(stations(edge), LIP))
+      const rows = [0.004, 0.36].map((x) =>
+        edge.map(({ at }) => vec(x === 0.36 ? x : at.x - x, at.y, at.z)),
+      )
+      const hub = edge.map(() => vec(0.36, WHEEL, axle))
+      parts.both(dark, panel([rows[0]!, rows[1]!, hub], vec(1, WHEEL, axle)))
+    }
+    this.seams(parts, dark)
+  }
+
+  /** The gaps around doors, bonnet and boot lid. */
+  private seams(parts: Parts, dark: Material) {
+    const { hull } = this
+    const top = (z: number, x: number) => hull.top(z, x)
+    const side = (z: number, y: number) => hull.side(z, y)
+    const door = [
+      top(-0.2, 0.67),
+      top(-0.205, 0.72),
+      side(-0.215, 0.69),
+      side(-0.23, 0.5),
+      side(-0.225, 0.31),
+      side(-0.18, 0.256),
+      side(0.05, 0.25),
+      side(0.4, 0.253),
+      side(0.52, 0.3),
+      side(0.578, 0.42),
+      side(0.6, 0.56),
+      side(0.605, 0.7),
+      top(0.605, 0.725),
+      top(0.6, 0.68),
+    ]
+    const bonnet = [
+      top(-0.6, 0),
+      top(-0.585, 0.22),
+      top(-0.52, 0.42),
+      top(-0.62, 0.46),
+      top(-1.0, 0.425),
+      top(-1.4, 0.37),
+      top(-1.62, 0.31),
+      top(-1.72, 0.2),
+      top(-1.745, 0),
+    ]
+    const boot = [
+      top(1.08, 0),
+      top(1.08, 0.33),
+      top(1.11, 0.4),
+      top(1.2, 0.42),
+      top(1.5, 0.4),
+      top(1.68, 0.36),
+      top(1.76, 0.26),
+      top(1.785, 0),
+    ]
+    for (const path of [door, bonnet, boot])
+      parts.both(dark, sweep(stations(hull.line(path, 4)), SEAM))
   }
 }

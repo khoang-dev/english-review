@@ -3,6 +3,7 @@ import { disposeTree } from '../../dispose'
 import { Stretches } from '../kit/stretches'
 import { shared } from '../shared'
 import type { Detail, WorldPart } from '../types'
+import { createRoadBehind, sketchMouth } from './coast/behind'
 import { createGulls } from './coast/gulls'
 import { sketchHarbour } from './coast/harbour'
 import { sketchHouses } from './coast/houses'
@@ -58,12 +59,16 @@ export function createCoast(detail: Detail): WorldPart {
   }
   const props = new Sketch()
   sketchHarbour(props, lights.add)
+  sketchMouth(props, lights)
   group.add(sketchProps(props, lights))
   const built = new Mesh(props.geometry(), painted)
   built.castShadow = true
   built.receiveShadow = true
   built.frustumCulled = false
   group.add(built, lights.mesh(evening), createGulls(detail.phone ? 12 : 26))
+
+  const roadBehind = createRoadBehind(painted)
+  group.add(roadBehind)
 
   const crowds = [
     createPalms(foliage, detail),
@@ -82,6 +87,7 @@ export function createCoast(detail: Detail): WorldPart {
       // Only the garage turns the camera around
       const ahead = camera.getWorldDirection(view).dot(shared.uForward.value) > 0.7
       const behind = ahead ? 45 : 420
+      roadBehind.visible = !ahead && s < LOOK_BACK
       for (const { mesh, from, to, far } of land)
         mesh.visible = to > s - behind && from > s + fine === far
       for (const crowd of crowds) crowd.update(s, behind)

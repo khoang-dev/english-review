@@ -1,4 +1,4 @@
-import { Dial } from './desk'
+import { coarse, Dial } from './desk'
 import type { Desk } from './desk'
 
 /** Wind, tyres and the jet of the nitro: one noise in three colours. */
@@ -18,7 +18,7 @@ export class Air {
       const filter = new BiquadFilterNode(context, { type, frequency, Q })
       const gain = new GainNode(context, { gain: 0 })
       noise.connect(filter).connect(gain).connect(desk.world)
-      return { level: gain.gain, tone: filter.frequency }
+      return { level: gain.gain, tone: coarse(filter.frequency) }
     }
     const wind = colour('bandpass', 400, 0.45)
     const road = colour('lowpass', 190, 0.7)

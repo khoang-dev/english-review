@@ -9,6 +9,8 @@ const TAU = Math.PI * 2
 
 type Triple = readonly [x: number, y: number, z: number]
 
+const facing = ([x, y, z]: Triple, way: number): Triple => [x * way, y * way, z * way]
+
 /**
  * Draws many small solid things into one geometry: posts, ledges, balconies, tanks. Set the place
  * (`at`) and the paint, then add shapes in local metres; everything ends up in one draw call.
@@ -141,35 +143,26 @@ export class Shapes {
     const d = z1 - z0
     const tw = w - left - right
     const td = d - front - rear
-    this.trapeze(
+    this.patch(
       [x0, y0, z1],
       [x1, y0, z1],
       [x1 - right, y1, z1 - front],
       [x0 + left, y1, z1 - front],
     )
-    this.trapeze(
-      [x1, y0, z0],
-      [x0, y0, z0],
-      [x0 + left, y1, z0 + rear],
-      [x1 - right, y1, z0 + rear],
-    )
-    this.trapeze(
+    this.patch([x1, y0, z0], [x0, y0, z0], [x0 + left, y1, z0 + rear], [x1 - right, y1, z0 + rear])
+    this.patch(
       [x1, y0, z1],
       [x1, y0, z0],
       [x1 - right, y1, z0 + rear],
       [x1 - right, y1, z1 - front],
     )
-    this.trapeze(
-      [x0, y0, z0],
-      [x0, y0, z1],
-      [x0 + left, y1, z1 - front],
-      [x0 + left, y1, z0 + rear],
-    )
+    this.patch([x0, y0, z0], [x0, y0, z1], [x0 + left, y1, z1 - front], [x0 + left, y1, z0 + rear])
     if (h > 0) this.quad([x0 + left, y1, z1 - front], [tw, 0, 0], [0, 0, -td])
     return this
   }
 
-  private trapeze(...points: [Triple, Triple, Triple, Triple]) {
+  /** Any four corners, against the clock as seen from its front. */
+  patch(...points: [Triple, Triple, Triple, Triple]) {
     const [a, b, , d] = points
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const
     const v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]] as const
@@ -237,6 +230,7 @@ export class Shapes {
     to: readonly [number, number, number],
     radius: number,
     sides = 4,
+    lids = false,
   ): this {
     const dx = to[0] - from[0]
     const dy = to[1] - from[1]
@@ -253,6 +247,7 @@ export class Shapes {
       d[2] * u[0]! - d[0] * u[2]!,
       d[0] * u[1]! - d[1] * u[0]!,
     ]
+    const middles = lids ? [from, to].map((p, k) => this.corner(...p, ...facing(d, k * 2 - 1))) : []
     let previous = -1
     for (let i = 0; i <= sides; i++) {
       const angle = ((i + 0.5) / sides) * TAU
@@ -273,6 +268,10 @@ export class Shapes {
       if (previous >= 0) {
         this.face(previous, a, previous + 1)
         this.face(previous + 1, a, a + 1)
+        if (lids) {
+          this.face(middles[0]!, a, previous)
+          this.face(middles[1]!, previous + 1, a + 1)
+        }
       }
       previous = a
     }
@@ -293,6 +292,37 @@ export class Shapes {
         this.corner(x + nx * radius, y + ny * radius * squash, z + nz * radius, nx, ny, nz)
       }
     }
+    this.net(first, sides, rings)
+    return this
+  }
+
+  /** The crown of a tree: a lumpy ball, lighter towards the top. */
+  crown(x: number, y: number, z: number, radius: number, color: string, seed: number): this {
+    const sides = 11
+    const rings = 7
+    const first = this.corners
+    for (let j = 0; j <= rings; j++) {
+      const tilt = (j / rings) * Math.PI
+      const ny = Math.cos(tilt)
+      const wide = Math.sin(tilt)
+      this.color(color, 0, 0.55 + 0.75 * (0.5 + 0.5 * ny) ** 1.5)
+      for (let i = 0; i <= sides; i++) {
+        const angle = (i / sides) * TAU
+        const lump = Math.sin(angle * 4 + j * 2.1 + seed) + Math.sin(angle * 7 - j * 1.7 + seed * 3)
+        const r = radius * (1 + 0.11 * lump * wide)
+        const nx = Math.sin(angle) * wide
+        const nz = Math.cos(angle) * wide
+        const dip = ny - 0.18 * lump
+        const size = Math.hypot(nx, dip, nz) || 1
+        this.corner(x + nx * r, y + ny * r * 0.8, z + nz * r, nx / size, dip / size, nz / size)
+      }
+    }
+    this.net(first, sides, rings)
+    return this
+  }
+
+  /** Joins rows of corners, from the top to the bottom, into a closed skin. */
+  private net(first: number, sides: number, rings: number) {
     for (let j = 0; j < rings; j++)
       for (let i = 0; i < sides; i++) {
         const a = first + j * (sides + 1) + i
@@ -300,7 +330,6 @@ export class Shapes {
         this.face(a, b, a + 1)
         this.face(a + 1, b, b + 1)
       }
-    return this
   }
 
   build(): BufferGeometry {

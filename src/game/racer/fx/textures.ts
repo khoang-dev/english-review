@@ -56,54 +56,76 @@ export function createPuffs(): DataTexture {
   const size = TILE * 2
   const data = new Uint8Array(size * size * 4)
   const lattice = new Float32Array(GRID ** 3).map(() => Math.random())
-  const at = (x: number, y: number, z: number) =>
-    lattice[(x & 15) + (y & 15) * GRID + (z & 15) * GRID * GRID]!
   const noise = (x: number, y: number, z: number) => {
     const x0 = Math.floor(x)
     const y0 = Math.floor(y)
     const z0 = Math.floor(z)
     const tx = smooth(x - x0)
     const ty = smooth(y - y0)
-    const tz = smooth(z - z0)
-    const row = (dy: number, dz: number) => {
-      const a = at(x0, y0 + dy, z0 + dz)
-      return a + (at(x0 + 1, y0 + dy, z0 + dz) - a) * tx
+    const x1 = x0 & 15
+    const x2 = (x0 + 1) & 15
+    const y1 = (y0 & 15) * GRID
+    const y2 = ((y0 + 1) & 15) * GRID
+    let near = 0
+    for (let layer = 0; ; layer++) {
+      const z1 = ((z0 + layer) & 15) * GRID * GRID
+      const a = lattice[z1 + y1 + x1]!
+      const b = lattice[z1 + y2 + x1]!
+      const low = a + (lattice[z1 + y1 + x2]! - a) * tx
+      const value = low + (b + (lattice[z1 + y2 + x2]! - b) * tx - low) * ty
+      if (layer) return near + (value - near) * smooth(z - z0)
+      near = value
     }
-    const near = row(0, 0) + (row(1, 0) - row(0, 0)) * ty
-    const far = row(0, 1) + (row(1, 1) - row(0, 1)) * ty
-    return near + (far - near) * tz
   }
   // What a cell lets through, and the light that reaches it from three sides
   const cells = TILE * TILE * DEPTH
   const clear = new Float32Array(cells)
   const light = [new Float32Array(cells), new Float32Array(cells), new Float32Array(cells)]
   const cell = (x: number, y: number, z: number) => (z * TILE + y) * TILE + x
+  /** From the number of a cell to -1 … 1. */
+  const place = (i: number, count: number) => ((i + 0.5) / count) * 2 - 1
 
   for (let tile = 0; tile < 4; tile++) {
-    const balls = Array.from({ length: 13 }, (_, i) => {
-      const angle = i * 2.4 + tile
-      const away = 0.46 * Math.sqrt(i / 13)
-      const depth = (Math.random() - 0.5) * 0.5
-      return [Math.cos(angle) * away, Math.sin(angle) * away, depth, 0.24 + Math.random() * 0.2]
-    })
-    for (let z = 0; z < DEPTH; z++) {
-      const pz = ((z + 0.5) / DEPTH) * 1.6 - 0.8
-      for (let y = 0; y < TILE; y++) {
-        const py = ((y + 0.5) / TILE) * 2 - 1
-        for (let x = 0; x < TILE; x++) {
-          const px = ((x + 0.5) / TILE) * 2 - 1
-          let density = 0
-          for (const [bx, by, bz, radius] of balls as [number, number, number, number][]) {
-            const q = 1 - ((px - bx) ** 2 + (py - by) ** 2 + (pz - bz) ** 2) / (radius * radius)
-            if (q > 0) density += q
+    clear.fill(0)
+    for (let ball = 0; ball < 13; ball++) {
+      const angle = ball * 2.4 + tile
+      const away = 0.46 * Math.sqrt(ball / 13)
+      const radius = 0.24 + Math.random() * 0.2
+      const middle = [Math.cos(angle) * away, Math.sin(angle) * away, (Math.random() - 0.5) * 0.5]
+      const reach = (axis: number, half: number, count: number) =>
+        [-radius, radius].map((side) => {
+          const i = ((middle[axis]! + side) / half + 1) * (count / 2)
+          return Math.min(count, Math.max(0, Math.ceil(i - 0.5)))
+        }) as [from: number, to: number]
+      const [x0, x1] = reach(0, 1, TILE)
+      const [y0, y1] = reach(1, 1, TILE)
+      const [z0, z1] = reach(2, 0.8, DEPTH)
+      for (let z = z0; z < z1; z++) {
+        const dz = place(z, DEPTH) * 0.8 - middle[2]!
+        for (let y = y0; y < y1; y++) {
+          const dy = place(y, TILE) - middle[1]!
+          for (let x = x0; x < x1; x++) {
+            const dx = place(x, TILE) - middle[0]!
+            const inside = 1 - (dx * dx + dy * dy + dz * dz) / (radius * radius)
+            if (inside > 0) clear[cell(x, y, z)]! += inside
           }
+        }
+      }
+    }
+    for (let z = 0, i = 0; z < DEPTH; z++) {
+      const pz = place(z, DEPTH) * 0.8
+      for (let y = 0; y < TILE; y++) {
+        const py = place(y, TILE)
+        for (let x = 0; x < TILE; x++, i++) {
+          let density = clear[i]!
           if (density > 0) {
+            const px = place(x, TILE)
             const wisps =
               noise(px * 3 + tile * 5, py * 3, pz * 3) * 0.62 +
               noise(px * 7, py * 7 + tile * 3, pz * 7) * 0.38
             density = Math.max(0, Math.min(1, density * 1.5) - wisps * 0.95) * 1.5
           }
-          clear[cell(x, y, z)] = Math.exp(-density * 0.3)
+          clear[i] = density > 0 ? Math.exp(-density * 0.3) : 1
         }
       }
     }

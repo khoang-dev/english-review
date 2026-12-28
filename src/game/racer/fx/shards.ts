@@ -36,7 +36,7 @@ const vertexShader = /* glsl */ `
     vec3 facing = normalize(uSide * normal.x + uUp * normal.y + uAhead * normal.z);
     vec3 eye = normalize(toWorld(p) - cameraPosition);
     vGlint = pow(abs(dot(reflect(eye, facing), normalize(vec3(0.3, 0.85, 0.4)))), 14.0);
-    float fade = (1.0 - k * k * k) * smoothstep(0.8, 2.6, -view.z);
+    float fade = (1.0 - k * k * k) * smoothstep(2.0, 5.5, -view.z);
     vLight = vec4(mix(vec3(1.0), aLook.rgb, smoothstep(0.0, 0.25, k)), fade);
     gl_Position = projectionMatrix * vec4(view, 1.0);
   }
@@ -60,16 +60,16 @@ const fragmentShader = /* glsl */ `
     float soft = fwidth(out0) * 1.2;
     float inside = smoothstep(soft, -soft, out0);
     if (inside < 0.01) discard;
-    float rim = smoothstep(-0.13 - soft, -0.02, out0);
+    float rim = smoothstep(-0.15 - soft, -0.02, out0);
     float lines = 0.75 + 0.25 * sin(vAt.y * 38.0 + vSeed * 9.0);
     float glint = vGlint * (1.0 - 0.7 * uCalm);
-    vec3 color = vLight.rgb * (0.55 * lines + rim * 2.6) + mix(vLight.rgb, vec3(1.0), 0.7) * glint * 3.0;
+    vec3 color = vLight.rgb * (0.3 * lines + rim * rim * 3.4) + mix(vLight.rgb, vec3(1.0), 0.7) * glint * 4.5;
     float solid = inside * vLight.a;
     // Light with a little body, so it also shows against a bright sky
     gl_FragColor = vec4(color, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    gl_FragColor = vec4(gl_FragColor.rgb * solid, solid * (0.35 + 0.4 * rim));
+    gl_FragColor = vec4(gl_FragColor.rgb * solid, solid * (0.22 + 0.45 * rim));
   }
 `
 
@@ -131,13 +131,13 @@ export class Shards {
       piece.more.set(Math.random() * 60, MathUtils.randFloatSpread(calm ? 8 : 22), 0, 0)
       this.pool.add(piece)
     }
-    for (let i = 0; i < count * 0.32; i++) {
+    for (let i = 0; i < count * 0.42; i++) {
       start(11)
       piece.carry = MathUtils.randFloat(0.8, 1.02)
       piece.drag = 1.1
       piece.gravity = 1.5
       piece.life = MathUtils.randFloat(0.35, 0.8)
-      lights.add(piece, KIND.streak, Math.random() < 0.3 ? WHITE : color, 3, 0.016, 0.07)
+      lights.add(piece, KIND.streak, Math.random() < 0.3 ? WHITE : color, 6, 0.024, 0.085)
     }
     for (let i = 0; i < count * 0.35; i++) {
       start(3)
@@ -145,8 +145,8 @@ export class Shards {
       piece.drag = 0.4
       piece.gravity = 0.8
       piece.life = MathUtils.randFloat(0.6, 1.2)
-      const size = MathUtils.randFloat(0.1, 0.24)
-      lights.add(piece, KIND.star, Math.random() < 0.4 ? WHITE : color, 2.4, size, size * 0.6)
+      const size = MathUtils.randFloat(0.14, 0.34)
+      lights.add(piece, KIND.star, Math.random() < 0.4 ? WHITE : color, 4, size, size * 0.6)
     }
     // Waves of light around the car and over the road
     piece.place.copy(centre)
@@ -171,29 +171,31 @@ export class Shards {
   /** Metal on metal: `direction` is where the sparks are thrown, in road space. */
   sparks(place: Vector3, direction: Vector3) {
     const { piece, lights, calm } = this
-    const count = Math.round((calm ? 14 : 52) * (this.count / 190))
+    const count = Math.round((calm ? 16 : 80) * (this.count / 190))
     for (let i = 0; i < count; i++) {
       piece.place.copy(place)
-      const speed = 1.5 + 9 * Math.random() ** 2
-      const wild = () => MathUtils.randFloatSpread(1.3)
+      // A fan along the side of the cars: up, back and only partly towards `direction`
+      const speed = 1.5 + 8 * Math.random() ** 1.6
+      const wild = () => MathUtils.randFloatSpread(2)
       piece.speed
-        .set(direction.x + wild(), direction.y + wild() * 0.8 + 0.35, direction.z + wild())
+        .set(direction.x * 0.5 + wild(), direction.y * 0.5 + 0.55 + wild() * 0.45, wild() - 0.4)
         .multiplyScalar(speed)
-      piece.delay = Math.random() * 0.07
-      piece.carry = MathUtils.randFloat(0.8, 1)
-      piece.drag = MathUtils.randFloat(0.5, 1.1)
+      piece.place.z += MathUtils.randFloatSpread(2)
+      piece.delay = Math.random() * 0.14
+      piece.carry = MathUtils.randFloat(0.72, 0.98)
+      piece.drag = MathUtils.randFloat(0.4, 0.9)
       piece.gravity = 14
       piece.life = MathUtils.randFloat(0.3, 0.9)
-      lights.add(piece, KIND.streak, SPARK, 5, 0.008 + 0.008 * Math.random(), 0.045, TINT.metal)
+      lights.add(piece, KIND.streak, SPARK, 9, 0.011 + 0.011 * Math.random(), 0.05, TINT.metal)
     }
     piece.place.copy(place)
     piece.speed.set(0, 0, 0)
     piece.delay = piece.gravity = 0
     piece.carry = 0.98
     piece.drag = 0.2
-    piece.life = 0.3
-    lights.add(piece, KIND.pool, SPARK, 0.7, 1, 2.4, TINT.metal)
-    if (!calm) lights.add(piece, KIND.glow, SPARK, 1.3, 0.25, 0.8, TINT.metal)
+    piece.life = 0.4
+    lights.add(piece, KIND.pool, SPARK, 1.1, 1.4, 3, TINT.metal)
+    if (!calm) lights.add(piece, KIND.glow, SPARK, 2, 0.4, 1.2, TINT.metal)
   }
 
   update(show: boolean) {

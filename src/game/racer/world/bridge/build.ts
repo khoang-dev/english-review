@@ -51,7 +51,7 @@ export function box(width: number, height: number, depth: number, x = 0, y = 0, 
 }
 
 /** Mirrors a shape to the other side of the road. */
-export function mirrored(source: BufferGeometry): BufferGeometry {
+function mirrored(source: BufferGeometry): BufferGeometry {
   const geometry = source.clone().scale(-1, 1, 1)
   const index = geometry.index!
   for (let i = 0; i < index.count; i += 3) {

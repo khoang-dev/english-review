@@ -53,7 +53,7 @@ const speckVertex = /* glsl */ `
     } else if (uZones.x > 0.0) {
       // Pollen glows when it is between us and the sun
       float toSun = max(dot(normalize(toWorld(p) - cameraPosition), uSunDirection), 0.0);
-      vColor = uSunColor * (0.05 + 0.75 * pow(toSun, 7.0)) + uHorizon * 0.06;
+      vColor = uSunColor * (0.07 + 1.25 * pow(toSun, 6.0)) + uHorizon * 0.08;
     } else {
       vColor = lampsAt(p) * 2.6;
     }
@@ -63,7 +63,7 @@ const speckVertex = /* glsl */ `
     // The faster, the thinner the light is spread
     float spread = mix(1.0, width * 2.0 / (width * 2.0 + far), 0.55);
     vColor *= amount * seen * (0.3 + 0.7 * thin) * spread * 2.4
-      * smoothstep(0.6, 2.5, -at.z) * through(-at.z);
+      * smoothstep(2.0, 6.0, -at.z) * through(-at.z);
     gl_Position = projectionMatrix * vec4(place, 1.0);
   }
 `
@@ -137,13 +137,14 @@ const windFragment = /* glsl */ `
   }
 `
 
-/** How much of each place is around the player: coast, tunnel, city. */
+const zones = { coast: 0, tunnel: 0, city: 0 }
+
+/** How much of each place is around the player, 0 to 1. Always the same object. */
 export function zonesAt(s: number) {
-  return {
-    coast: 1 - MathUtils.smoothstep(s, ZONES.tunnel[0] - 40, ZONES.tunnel[0] + 5),
-    tunnel: tunnelAt(s),
-    city: MathUtils.smoothstep(s, ZONES.city[0] - 60, ZONES.city[0] + 120),
-  }
+  zones.coast = 1 - MathUtils.smoothstep(s, ZONES.tunnel[0] - 40, ZONES.tunnel[0] + 5)
+  zones.tunnel = tunnelAt(s)
+  zones.city = MathUtils.smoothstep(s, ZONES.city[0] - 60, ZONES.city[0] + 120)
+  return zones
 }
 
 /** Pollen, dust, drizzle and wind around the player. */
@@ -196,10 +197,10 @@ export class Air {
     show: boolean,
   ) {
     const { uniforms, specks, wind } = this
-    const zones = uniforms.uZones.value
-    zones[0] = coast
-    zones[1] = tunnel
-    zones[2] = city
+    const around = uniforms.uZones.value
+    around[0] = coast
+    around[1] = tunnel
+    around[2] = city
     uniforms.uTunnel.value = tunnel
     uniforms.uWind.value = this.calm
       ? 0

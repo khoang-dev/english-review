@@ -19,11 +19,11 @@ import type { Look, Walls } from './walls'
 
 /** Peaks of the skyline: metres to the right of the bridge, height, and how wide they are. */
 const PEAKS = [
-  [185, 285, 135],
-  [-255, 205, 120],
+  [190, 380, 120],
+  [-265, 260, 105],
   [430, 120, 90],
-  [760, 170, 150],
-  [-640, 120, 150],
+  [770, 210, 130],
+  [-660, 160, 130],
   [-1050, 85, 180],
   [1180, 100, 160],
 ] as const
@@ -34,8 +34,8 @@ const TINTS = ['#3a4168', '#4a3f66', '#31476a', '#574a68', '#2c3558', '#5a4658']
 
 const LOOK: Look = {
   kind: 'rooms',
-  bay: 5.4,
-  floor: 4.6,
+  bay: 3.9,
+  floor: 3.7,
   pane: [0.13, 0.2, 0.82, 0.12],
   lit: 0.5,
   rooms: 'mixed',
@@ -97,19 +97,19 @@ export function buildSkyline(walls: Walls, glows: Glows) {
       )
       // Low houses at the water, the peaks some rows behind
       const rise = row < 12 ? MathUtils.smoothstep(row, -1, 5) : 0.55
-      const height = 34 + dice.range(0, 34) + (envelope + 40) * rise * dice.range(0.3, 1.05) ** 1.3
+      const height = 22 + dice.range(0, 34) + (envelope + 26) * rise * dice.range(0.3, 1.05) ** 1.3
       if (dice.chance(0.12)) continue
       tower(px, pz, wide, deep, height, dice, walls, glows)
     }
   }
   // Light of the streets on the haze between the rows
   for (const [x, z, color, size, power] of [
-    [150, -3900, '#ff3f9e', 620, 0.13],
-    [-240, -3900, '#7a4bff', 560, 0.14],
-    [430, -4100, '#3f7dff', 700, 0.1],
-    [-640, -4000, '#ff6a4a', 620, 0.09],
-    [780, -3950, '#ff4fb0', 640, 0.1],
-    [20, -4400, '#ffa050', 520, 0.1],
+    [150, -3900, '#ff3f9e', 620, 0.06],
+    [-240, -3900, '#7a4bff', 560, 0.07],
+    [430, -4100, '#3f7dff', 700, 0.06],
+    [-640, -4000, '#ff6a4a', 620, 0.05],
+    [780, -3950, '#ff4fb0', 640, 0.05],
+    [20, -4400, '#ffa050', 520, 0.05],
   ] as const)
     glows.add(new Vector3(x, 60, z), color, size, power, { soft: 1 })
 }
@@ -135,9 +135,9 @@ function tower(
   const look: Look = {
     ...LOOK,
     tint: dice.pick(TINTS),
-    rooms: dice.pick(['mixed', 'homes', 'offices', 'mixed'] as const),
-    lit: dice.range(0.26, 0.62),
-    ...(glassy && { kind: 'glass', bay: 4.2, pane: [0.05, 0.14, 0.94, 0.05] as const }),
+    rooms: dice.pick(['homes', 'homes', 'offices', 'mixed'] as const),
+    lit: dice.range(0.16, 0.46),
+    ...(glassy && { kind: 'glass', bay: 3.2, pane: [0.05, 0.14, 0.94, 0.05] as const }),
   }
   const shape = dice.next()
   const turn = dice.range(-0.35, 0.35)
@@ -174,7 +174,7 @@ function tower(
       turn,
       low,
       top,
-      { ...lit, bay: 4 },
+      { ...lit, bay: 3.4 },
       seed,
     )
   if (height < 110) return

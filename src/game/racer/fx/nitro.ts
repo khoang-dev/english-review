@@ -37,7 +37,7 @@ const flameVertex = /* glsl */ `
 
 /** Walks along the view ray through the flame and adds up its light, so it has real depth. */
 const flameFragment = /* glsl */ `
-  uniform float uNow, uBurn;
+  uniform float uNow, uBurn, uCalm;
   uniform sampler2D uNoise;
   varying vec3 vPoint;
   flat varying vec3 vEye;
@@ -55,20 +55,20 @@ const flameFragment = /* glsl */ `
     float cone = smoothstep(1.0, 0.1, r / around + (torn - 0.42) * 1.3) * (1.0 - q * 0.7);
     vec3 hue = mix(vec3(0.28, 0.16, 1.0), vec3(0.95, 0.16, 0.75), smoothstep(0.08, 0.42, q));
     hue = mix(hue, vec3(1.0, 0.36, 0.06), smoothstep(0.45, 0.85, q));
-    vec3 light = hue * cone * 8.0;
+    vec3 light = hue * cone * 5.0;
     // White-blue core with bright diamonds where the gas bounces off the air
     float inside = 0.058 * pow(max(0.0, 1.0 - q / 0.75), 0.6);
-    light += vec3(0.45, 0.66, 1.0) * exp(-r * r / (inside * inside + 1e-5) * 2.0) * 26.0
+    light += vec3(0.45, 0.66, 1.0) * exp(-r * r / (inside * inside + 1e-5) * 2.0) * 6.5
       * smoothstep(0.75, 0.2, q);
     float cell = p.z / 0.17;
     float open = 0.07 * (1.0 - 0.85 * fract(cell)) * max(0.0, 1.0 - q / 0.8) + 1e-4;
     float diamond = max(0.0, 1.0 - r / open) * step(0.5, cell) * (1.0 - fract(cell));
-    return light + vec3(0.7, 0.84, 1.0) * diamond * 90.0 * max(0.0, 0.8 - q);
+    return light + vec3(0.7, 0.84, 1.0) * diamond * 80.0 * max(0.0, 0.8 - q);
   }
 
   void main() {
     vec3 ray = normalize(vPoint - vEye);
-    float flicker = texture2D(uNoise, vec2(uNow * 1.7, vSeed + 0.4)).g;
+    float flicker = mix(texture2D(uNoise, vec2(uNow * 1.7, vSeed + 0.4)).g, 0.5, uCalm);
     float size = ${LONG.toFixed(2)} * uBurn * (0.55 + 0.55 * flicker);
     // The part of the ray that is inside the round space of the flame
     float a = max(dot(ray.xy, ray.xy), 1e-5);
@@ -110,7 +110,7 @@ const haloVertex = /* glsl */ `
       view = modelViewMatrix * vec4(aPipe.xyz + vec3(0.0, 0.0, 0.18), 1.0);
       view.xyz *= 1.0 - 0.25 / length(view.xyz);
       view.xy += vAt * 0.85 * (0.75 + 0.25 * uBurn);
-      vColor = vec3(0.36, 0.3, 1.0) * 0.8;
+      vColor = vec3(0.36, 0.3, 1.0) * 0.42;
     }
     vColor *= uBurn * uBeat;
     gl_Position = projectionMatrix * view;
@@ -162,6 +162,7 @@ export class Nitro {
       uNoise: { value: noise },
       uBurn: { value: 0 },
       uBeat: { value: 1 },
+      uCalm: { value: options.calm ? 1 : 0 },
       uPlayerX: playerX,
     }
     const box = new BoxGeometry(WIDE * 2, WIDE * 2, LONG).translate(0, 0, LONG / 2)

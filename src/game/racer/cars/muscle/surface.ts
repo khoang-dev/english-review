@@ -79,40 +79,39 @@ export function net(
   rows: Spot[][],
   wanted: (row: number, column: number) => boolean = () => true,
 ): BufferGeometry {
-  const place = new Map<Spot, number>()
+  const columns = rows[0]!.length
+  const place = new Int32Array(rows.length * columns).fill(-1)
   const position: number[] = []
   const normal: number[] = []
   const index: number[] = []
-  const vertex = (spot: Spot) => {
-    let at = place.get(spot)
-    if (at === undefined) {
-      at = position.length / 3
-      place.set(spot, at)
+  const vertex = (at: number) => {
+    if (place[at]! < 0) {
+      place[at] = position.length / 3
+      const spot = rows[Math.floor(at / columns)]![at % columns]!
       position.push(spot.at.x, spot.at.y, spot.at.z)
       normal.push(spot.up.x, spot.up.y, spot.up.z)
     }
-    return at
+    return place[at]!
   }
   const ab = new Vector3()
   const ac = new Vector3()
-  const triangle = (a: Spot, b: Spot, c: Spot) => {
+  const triangle = (i: number, a: Spot, j: number, b: Spot, k: number, c: Spot) => {
     ab.subVectors(b.at, a.at)
     ac.subVectors(c.at, a.at)
     ab.cross(ac)
     if (ab.lengthSq() < 1e-14) return
     const facing = ab.dot(a.up) + ab.dot(b.up) + ab.dot(c.up)
-    if (facing > 0) index.push(vertex(a), vertex(b), vertex(c))
-    else index.push(vertex(a), vertex(c), vertex(b))
+    if (facing > 0) index.push(vertex(i), vertex(j), vertex(k))
+    else index.push(vertex(i), vertex(k), vertex(j))
   }
-  for (let i = 0; i + 1 < rows.length; i++) {
-    for (let j = 0; j + 1 < rows[i]!.length; j++) {
-      if (!wanted(i, j)) continue
-      const a = rows[i]![j]!
-      const b = rows[i]![j + 1]!
-      const c = rows[i + 1]![j]!
-      const d = rows[i + 1]![j + 1]!
-      triangle(a, b, d)
-      triangle(a, d, c)
+  for (let row = 0; row + 1 < rows.length; row++) {
+    for (let column = 0; column + 1 < columns; column++) {
+      if (!wanted(row, column)) continue
+      const i = row * columns + column
+      const a = rows[row]![column]!
+      const d = rows[row + 1]![column + 1]!
+      triangle(i, a, i + 1, rows[row]![column + 1]!, i + columns + 1, d)
+      triangle(i, a, i + columns + 1, d, i + columns, rows[row + 1]![column]!)
     }
   }
   const geometry = new BufferGeometry()
@@ -181,7 +180,7 @@ export function bead(
   path: Spot[],
   width: number,
   height: number,
-  { closed = false, sides = 4 }: { closed?: boolean; sides?: number } = {},
+  { closed = false, sides = 3 }: { closed?: boolean; sides?: number } = {},
 ): BufferGeometry {
   const rows = path.map((spot, i) => {
     const end = closed ? 1 : i === 0 || i === path.length - 1 ? 0.35 : 1

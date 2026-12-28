@@ -93,10 +93,10 @@ export function trimmed(
     let high = 1
     let [a, b] = [inside.free, outside.free]
     let found = inside
-    for (let step = 0; step < 4; step++) {
+    for (let step = 0; step < 2; step++) {
       const t = low + ((high - low) * a) / (a - b)
       found = corner(MathUtils.lerp(inside.u, outside.u, t), MathUtils.lerp(inside.v, outside.v, t))
-      if (Math.abs(found.free) < 1e-5) break
+      if (Math.abs(found.free) < 2e-4) break
       if (found.free > 0) [low, a] = [t, found.free]
       else [high, b] = [t, found.free]
     }

@@ -1,5 +1,5 @@
 import type { EngineSound } from '../types'
-import { Dial } from './desk'
+import { coarse, Dial } from './desk'
 import type { Desk } from './desk'
 import { engineLoop } from './engineLoops'
 import type { EngineLoop } from './engineLoops'
@@ -23,7 +23,7 @@ export class Motor {
   private gearbox?: Gearbox
   private sound?: EngineSound
   private readonly loops = new Map<EngineKind, [low: EngineLoop, high: EngineLoop]>()
-  private readonly random = Math.random
+
   private time = 0
   /** Seconds that the driver still plays with the throttle, and how much. */
   private revving = 0
@@ -44,8 +44,8 @@ export class Motor {
     let loops = this.loops.get(kind)
     if (!loops) {
       loops = [
-        engineLoop(this.desk.context, kind, idle * 1.5, growl),
-        engineLoop(this.desk.context, kind, top * 0.62, growl * 0.7),
+        engineLoop(this.desk.context, kind, idle * 1.5, growl, 0.5),
+        engineLoop(this.desk.context, kind, top * 0.62, growl, 1),
       ]
       this.loops.set(kind, loops)
     }
@@ -89,14 +89,15 @@ export class Motor {
 
   private shift(level: number, gears: number) {
     const { desk } = this
-    desk.hit('thump', desk.world, { at: desk.now + 0.05, level: 0.16 * level })
+    desk.hit('thump', desk.world, { at: desk.now + 0.05, level: 0.1 * level })
     // Fast gearboxes let some petrol burn in the exhaust
     if (gears < 6) return
     desk.hit('pop', desk.world, { at: desk.now + 0.03, level: 0.07 * level, rate: 1.15 })
   }
 
   private crackle(level: number, growl: number) {
-    const { desk, random } = this
+    const { desk } = this
+    const { random } = Math
     let at = desk.now + 0.05
     const count = 4 + Math.round(growl * 5)
     for (let i = 0; i < count; i++) {
@@ -148,7 +149,7 @@ class Voice {
     two.connect(howl)
 
     // Pushed into a curve that isn't the same up and down, the way hot gas behaves
-    const rough = new WaveShaperNode(context, { curve: bend(0.22), oversample: '2x' })
+    const rough = new WaveShaperNode(context, { curve: bend(0.22) })
     const bright = new BiquadFilterNode(context, { frequency: kind.dark, Q: 0.5 })
     const clean = new BiquadFilterNode(context, { type: 'highpass', frequency: 38, Q: 0.6 })
     const level = gain()
@@ -169,9 +170,9 @@ class Voice {
     this.pitches = [
       { dial: new Dial(slow.playbackRate, 0.02), factor: 1 / low.pitch },
       { dial: new Dial(fast.playbackRate, 0.02), factor: 1 / high.pitch },
-      { dial: new Dial(one.frequency, 0.02), factor: 1 },
-      { dial: new Dial(two.frequency, 0.02), factor: 1 },
-      { dial: new Dial(deep.frequency, 0.02), factor: 0.5 },
+      { dial: new Dial(coarse(one.frequency), 0.02), factor: 1 },
+      { dial: new Dial(coarse(two.frequency), 0.02), factor: 1 },
+      { dial: new Dial(coarse(deep.frequency), 0.02), factor: 0.5 },
     ]
     this.dials = {
       low: new Dial(lowMix.gain),
@@ -179,7 +180,7 @@ class Voice {
       howl: new Dial(howl.gain),
       sub: new Dial(sub.gain),
       push: new Dial(push.gain),
-      bright: new Dial(bright.frequency),
+      bright: new Dial(coarse(bright.frequency)),
       level: new Dial(level.gain, 0.05),
       flutter: new Dial(flutterDepth.gain, 0.06),
     }
@@ -198,9 +199,9 @@ class Voice {
     dials.high.set(many, now)
     dials.howl.set(kind.howl * work * revs, now)
     dials.sub.set(kind.sub * 0.3 * (1 - many * 0.6), now)
-    dials.push.set(0.7 + kind.drive * load, now)
+    dials.push.set(0.9 + kind.drive * load, now)
     dials.bright.set(kind.dark + (kind.bright - kind.dark) * load * (0.3 + 0.7 * revs), now)
-    dials.level.set(heard * kind.level * LEVEL * (0.3 + 0.3 * revs + 0.4 * load * revs), now)
+    dials.level.set(heard * kind.level * LEVEL * (0.42 + 0.28 * revs + 0.1 * load), now)
     dials.flutter.set(0.4 * smooth(revs, 0.965, 0.985) * load, now)
   }
 
@@ -213,7 +214,7 @@ class Voice {
 }
 
 /** Modest: someone is learning words. */
-const LEVEL = 0.12
+const LEVEL = 0.06
 
 /** Soft clipping; `lean` pushes one side harder, which adds even overtones. */
 function bend(lean: number): Float32Array<ArrayBuffer> {

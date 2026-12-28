@@ -1,7 +1,7 @@
 import { Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
 import type { BufferGeometry, MeshStandardMaterial } from 'three'
 import { pointAt } from '../../track'
-import { both, box, dressed, joined, lay } from './build'
+import { box, dressed, joined, lay } from './build'
 import type { Glows } from './glow'
 import { createSign, SIGN_FONT } from './textures'
 
@@ -131,6 +131,3 @@ export function createExitSigns(matter: MeshStandardMaterial, glows: Glows): Mes
 export function board(width: number, height: number, x: number, y: number, s: number, z = 0) {
   return lay(new PlaneGeometry(width, height).translate(x, y, z), s, true)
 }
-
-/** Two of the same, left and right. */
-export const twins = (geometry: BufferGeometry) => joined(both(geometry))

@@ -3,11 +3,12 @@ import { landAt } from '../../track'
 import type { Glows } from './glows'
 import { SHOPS } from './interiors'
 import type { StreetLight } from './light'
+import { LOOKS, TINTS } from './looks'
 import type { Drawing } from './neon'
 import { frontage, within } from './place'
 import type { Place } from './place'
 import { quiet } from './plan'
-import type { House, HouseKind } from './plan'
+import type { House } from './plan'
 import type { Shapes } from './shapes'
 import type { Colors, Screen, Signs } from './signs'
 import type { Look, Walls } from './walls'
@@ -25,70 +26,6 @@ export interface Kit {
 
 const SHOP_HEIGHT = 4.3
 const METAL = '#20242f'
-
-const TINTS: Record<HouseKind, readonly string[]> = {
-  brick: ['#8a4a3c', '#7a3f3a', '#9a6046', '#6d4650', '#8f6a55'],
-  office: ['#39425e', '#2f3a52', '#4a4a68'],
-  deco: ['#e6a4b8', '#a9d9d2', '#f0d2a8', '#c9b2e6', '#f2c2a2'],
-  flats: ['#8d8399', '#a08f92', '#6f7690', '#9a8a7c'],
-  pencil: ['#5e5a78', '#77687f', '#4c5a74', '#806a74'],
-  mall: ['#4a4066', '#3d4a6a', '#57405e'],
-  cinema: ['#6b2f4c', '#4a3a6e'],
-  tower: ['#2c3650', '#3a3654', '#27405a'],
-}
-
-const LOOKS: Record<HouseKind, Omit<Look, 'tint'>> = {
-  brick: {
-    kind: 'rooms',
-    bay: 2.7,
-    floor: 3.4,
-    pane: [0.27, 0.24, 0.8, 0.2],
-    lit: 0.55,
-    rooms: 'homes',
-  },
-  office: {
-    kind: 'glass',
-    bay: 2.4,
-    floor: 3.7,
-    pane: [0.03, 0.2, 0.96, 0.06],
-    lit: 0.5,
-    rooms: 'offices',
-  },
-  deco: {
-    kind: 'rooms',
-    bay: 3.1,
-    floor: 3.5,
-    pane: [0.16, 0.26, 0.76, 0.18],
-    lit: 0.62,
-    rooms: 'homes',
-  },
-  flats: {
-    kind: 'rooms',
-    bay: 3.4,
-    floor: 3.1,
-    pane: [0.1, 0.06, 0.8, 0.34],
-    lit: 0.58,
-    rooms: 'homes',
-  },
-  pencil: {
-    kind: 'rooms',
-    bay: 2.6,
-    floor: 3.3,
-    pane: [0.06, 0.22, 0.86, 0.1],
-    lit: 0.62,
-    rooms: 'mixed',
-  },
-  mall: { kind: 'plain', bay: 4, floor: 4.2, pane: [0, 0, 1, 0], lit: 0, rooms: 'party' },
-  cinema: { kind: 'plain', bay: 3, floor: 4, pane: [0, 0, 1, 0], lit: 0, rooms: 'party' },
-  tower: {
-    kind: 'glass',
-    bay: 2.9,
-    floor: 3.9,
-    pane: [0.04, 0.16, 0.97, 0.05],
-    lit: 0.48,
-    rooms: 'mixed',
-  },
-}
 
 /** Draws one house with its shops, signs and everything that hangs on its front. */
 export function buildHouse(house: House, kit: Kit) {
@@ -168,7 +105,8 @@ class Builder {
       bay: 4.6,
       floor: 4.3,
       pane: [0.045, 0.1, 0.8, 0.16],
-      lit: SHOPS[dice.pick(this.house.quarter.shops)] / 8,
+      lit:
+        SHOPS[dice.pick(this.house.quarter.shops)] + SHOPS[dice.pick(this.house.quarter.shops)] / 8,
       rooms: 'homes',
       tint: '#4a4458',
     }
@@ -184,7 +122,12 @@ class Builder {
       // Fire walls between houses have few windows
       const look = free
         ? this.look
-        : { ...this.look, kind: kind === 'tower' ? this.look.kind : 'plain', accent: undefined }
+        : {
+            ...this.look,
+            kind: kind === 'brick' ? 'plain' : this.look.kind,
+            lit: this.look.lit * 0.7,
+            accent: undefined,
+          }
       walls.add(a, b, this.level, base, free ? shop : { ...shop, kind: 'plain' }, seed, {
         beside,
         skirt: 2,
@@ -541,6 +484,30 @@ class Builder {
       const bulbs = name === 'arcade' || name === 'dance' || name === 'cinema'
       this.blade(name, x, y, wide, bulbs ? 'chase' : dice.chance(0.1) ? 'broken' : 'steady')
     }
+    if (dice.chance(0.5))
+      this.hanging(dice.pick(quarter.drawings), dice.range(0.1, 0.9) * this.width)
+  }
+
+  /** A picture of bare neon tubes on a bracket over the pavement. */
+  private hanging(name: Drawing, x: number) {
+    const { tubes, shapes, light } = this.kit
+    const { side, dice, quarter } = this.house
+    const size = dice.range(2.5, 3.2)
+    const y = dice.range(5, 7)
+    const at = within(this.place, x, y, 0, (side * Math.PI) / 2)
+    const left = side < 0 ? 0.4 : -0.4 - size
+    const [a, b] = side < 0 ? [0, 0.6 + size] : [-0.6 - size, 0]
+    shapes
+      .at(at)
+      .color(METAL)
+      .box(a, b, size + 0.1, size + 0.2, -0.06, 0.06)
+    shapes.box(a, b, -0.2, -0.12, -0.06, 0.06)
+    const colors = dice.pick(quarter.neon)
+    tubes.add(at, [left, 0, 0.08, size, size], { sheet: 'drawings', name }, colors, {
+      power: 1.2 * this.power,
+    })
+    this.halo(at, left + size / 2, size / 2, colors[0], size * 2.4, 0.16)
+    light.add(side, this.place.s + this.place.sx * x, y, new Color(colors[0]), 0.7 * this.power, 6)
   }
 
   /** The free wall at a side street faces the driver: the best place for something big. */
@@ -582,7 +549,7 @@ class Builder {
       )
       this.halo(near, x + wide / 2, y + size / 2, colors[0], size * 2.2)
     }
-    light.add(side, this.house.from, 6, new Color(colors[0]), 1.5 * this.power, 11)
+    light.add(side, this.house.from, 6, new Color(colors[0]), 0.95 * this.power, 11)
   }
 
   private roof() {

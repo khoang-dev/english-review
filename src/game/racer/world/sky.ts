@@ -1,11 +1,10 @@
 import {
   AdditiveBlending,
-  BackSide,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   Color,
   DataTexture,
+  DoubleSide,
   Group,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -291,9 +290,15 @@ function createNoise(size: number): DataTexture {
 const DOME_VERTEX = /* glsl */ `
 varying vec3 vDirection;
 void main() {
-  vDirection = position;
-  // As far away as anything can be, wherever the camera is
-  gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0)).xyww;
+  // One triangle over the whole picture, behind everything; a box around the camera gets cut wrongly
+  // on some devices where its corners lie behind the viewer
+  vec3 ray = vec3(
+    (position.x + projectionMatrix[2][0]) / projectionMatrix[0][0],
+    (position.y + projectionMatrix[2][1]) / projectionMatrix[1][1],
+    -1.0
+  );
+  vDirection = ray * mat3(viewMatrix);
+  gl_Position = vec4(position.xy, 1.0, 1.0);
 }
 `
 
@@ -399,12 +404,16 @@ void main() {
 /** Sky with sun, moon, clouds and stars. `mirrored` is what reflections see of it. */
 export function createSky(air: Air, { calm, density }: Detail) {
   const group = new Group()
+  const screen = new BufferGeometry().setAttribute(
+    'position',
+    new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3),
+  )
   const make = (ground: number) => {
     const dome = new Mesh(
-      new BoxGeometry(2, 2, 2),
+      screen,
       new ShaderMaterial({
         name: 'Sky',
-        side: BackSide,
+        side: DoubleSide,
         depthWrite: false,
         uniforms: { ...air.uniforms, uGround: { value: ground } },
         vertexShader: DOME_VERTEX,

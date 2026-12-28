@@ -17,8 +17,8 @@ import { createTowers } from './bridge/towers'
 import { createFerry, createFoam } from './bridge/water'
 import { createTunnel } from './tunnel'
 
-/** The bridge comes into sight in the last bend of the tunnel. */
-const BRIDGE_AHEAD = 560
+/** From here on, in the last bend of the tunnel, the bridge can be seen. */
+const SIGHT = 1750
 
 /** The headland with its tunnel, and the suspension bridge behind it. */
 export function createBridge(detail: Detail): WorldPart {
@@ -26,16 +26,20 @@ export function createBridge(detail: Detail): WorldPart {
   const stretches = new Stretches()
   const grain = createGrain()
   const tunnelMatter = createMatter({ lamps: 'tunnel', grain })
+  const portalMatter = createMatter({ lamps: 'tunnel', grain, floodlit: true })
   const matter = createMatter({ lamps: 'street', grain })
   const lit = createMatter({ lamps: 'street', grain, floodlit: true })
   const thin = createMatter({ lamps: 'street', grain, thin: true })
   const rock = createRock(grain)
   const plant = createPlants(grain)
 
-  function add(mesh: Mesh, from: number, to: number, ahead?: number) {
+  function add(mesh: Mesh, from: number, to: number, ahead: number) {
     group.add(mesh)
     stretches.add(mesh, from, to, ahead)
   }
+  /** Something behind the tunnel: hidden until the way out comes into sight. */
+  const addBehind = (mesh: Mesh, from: number, to: number, ahead = 1300) =>
+    add(mesh, from, to, Math.min(ahead, from - SIGHT))
 
   // The mountain, seen from far down the coast
   const [tunnelFrom, tunnelTo] = ZONES.tunnel
@@ -45,7 +49,7 @@ export function createBridge(detail: Detail): WorldPart {
   add(plant('pine', headland.pines, 4), tunnelFrom, tunnelFrom, 900)
 
   const inside = new Glows()
-  const [front, back, sign] = createPortals(tunnelMatter, inside)
+  const [front, back, sign] = createPortals(portalMatter, inside)
   add(front!, tunnelFrom, tunnelFrom + 10, 900)
   add(sign!, tunnelFrom, tunnelFrom, 900)
   group.add(createTunnel(grain, tunnelMatter, stretches, inside))
@@ -53,38 +57,38 @@ export function createBridge(detail: Detail): WorldPart {
 
   // The way out
   const cutting = createCutting()
-  add(back!, tunnelTo, SHORE, 180)
-  add(new Mesh(cutting.geometry, rock), tunnelTo, SHORE, 260)
-  add(plant('bush', cutting.bushes, 8), tunnelTo, SHORE, 260)
-  add(plant('pine', cutting.pines, 9), tunnelTo, SHORE, 260)
-  for (const mesh of createApproach(matter)) add(mesh, tunnelTo, SHORE, 260)
+  addBehind(back!, tunnelTo, SHORE)
+  addBehind(new Mesh(cutting.geometry, rock), tunnelTo, SHORE)
+  addBehind(plant('bush', cutting.bushes, 8), tunnelTo, SHORE)
+  addBehind(plant('pine', cutting.pines, 9), tunnelTo, SHORE)
+  for (const mesh of createApproach(matter)) addBehind(mesh, tunnelTo, SHORE)
 
   // The bridge
   const lights = new Glows()
   createTowers(lit, lights).forEach((mesh, i) => {
     const at = [...TOWERS, ...ANCHORS][i]!
-    add(mesh, at - 25, at + 25, 1300)
+    addBehind(mesh, at - 25, at + 25)
   })
-  for (const mesh of createCables(thin, lights)) add(mesh, BRIDGE_FROM, BRIDGE_TO, BRIDGE_AHEAD)
+  for (const mesh of createCables(thin, lights)) addBehind(mesh, BRIDGE_FROM, BRIDGE_TO)
   const hangers = hangerStations()
   for (const [from, to] of [
     [BRIDGE_FROM, MIDDLE - 200],
     [MIDDLE - 200, MIDDLE + 200],
     [MIDDLE + 200, BRIDGE_TO],
   ] as const) {
-    add(createDeck(from, to, matter), from, to, 700)
-    add(createTruss(from, to, matter), from, to, 420)
-    add(createRails(from, to, thin), from, to, 700)
-    add(createFence(from, to), from, to, 700)
-    for (const mesh of createPosts(from, to, thin, hangers)) add(mesh, from, to, 260)
+    addBehind(createDeck(from, to, matter), from, to, 700)
+    addBehind(createTruss(from, to, matter), from, to, 420)
+    addBehind(createRails(from, to, thin), from, to, 700)
+    addBehind(createFence(from, to), from, to, 700)
+    for (const mesh of createPosts(from, to, thin, hangers)) addBehind(mesh, from, to, 260)
   }
-  add(createStreetLamps(matter, lights), tunnelTo + 28, BRIDGE_TO, BRIDGE_AHEAD)
-  add(lights.build(detail.calm), tunnelTo + 28, BRIDGE_TO, BRIDGE_AHEAD)
-  add(createFoam(grain), TOWERS[0], TOWERS[1], 900)
+  addBehind(createStreetLamps(matter, lights), tunnelTo + 28, BRIDGE_TO)
+  addBehind(lights.build(detail.calm), tunnelTo + 28, BRIDGE_TO)
+  addBehind(createFoam(grain), TOWERS[0], TOWERS[1], 400)
   const ferry = createFerry(matter)
   const harbour = landAt(MIDDLE + 230, -270, 0)
   ferry.rotation.y = 0.5
-  add(ferry, BRIDGE_FROM, BRIDGE_TO, 200)
+  addBehind(ferry, BRIDGE_FROM, BRIDGE_TO)
 
   return {
     group,

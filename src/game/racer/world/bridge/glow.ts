@@ -14,7 +14,7 @@ import {
 import { shared } from '../../shared'
 
 /** What a glow looks like: a halo, or a beam that falls `size` metres down from a lamp. */
-export interface Shine {
+interface Shine {
   color: string
   /** Brightness in the middle. */
   strength: number

@@ -73,8 +73,13 @@ const WEAVE = /* glsl */ `
 
 function createCarbon() {
   const material = withPassingLights(
-    new MeshStandardMaterial({ color: '#17191d', roughness: 0.43, metalness: 0.35 }),
-    0.7,
+    new MeshStandardMaterial({
+      color: '#17191d',
+      roughness: 0.52,
+      metalness: 0.2,
+      envMapIntensity: 0.7,
+    }),
+    0.28,
   )
   const passing = material.onBeforeCompile
   material.onBeforeCompile = (shader, renderer) => {
@@ -94,11 +99,8 @@ function createCarbon() {
 
 /** Corners on a grid of 3 × 3 points; `|` lifts the pen. */
 const GLYPHS: Record<string, string> = {
-  A: '02 00 20 22|01 21',
-  C: '20 00 02 22',
   E: '20 00 02 22|01 21',
   N: '02 00 22 20',
-  R: '02 00 20 21 01|11 22',
   S: '20 00 01 21 22 02',
   T: '00 20|10 12',
   U: '00 02 22 20',
@@ -166,7 +168,6 @@ function toTexture(context: CanvasRenderingContext2D) {
 export const TRANSFERS = {
   seven: [0, 0, 0.25, 1],
   sunset: [0.27, 0.5, 1, 1],
-  racer: [0.27, 0, 0.86, 0.48],
 } as const
 
 export type Transfer = keyof typeof TRANSFERS
@@ -176,17 +177,15 @@ function transferSheet() {
   context.fillStyle = context.strokeStyle = '#fff'
   seven(context, 14, 12, 228, 232)
   write(context, 'SUNSET', 290, 14, 88, 100)
-  write(context, 'RACER', 290, 144, 88, 100)
   return toTexture(context)
 }
 
 /** Point the 0-to-1 uv of a geometry at one of the transfers. */
-export function transfer(geometry: BufferGeometry, name: Transfer, turn = false): BufferGeometry {
+export function transfer(geometry: BufferGeometry, name: Transfer): BufferGeometry {
   const [left, bottom, right, top] = TRANSFERS[name]
   const uv = geometry.getAttribute('uv')
   for (let i = 0; i < uv.count; i++) {
-    const a = turn ? 1 - uv.getX(i) : uv.getX(i)
-    const b = turn ? 1 - uv.getY(i) : uv.getY(i)
+    const [a, b] = [uv.getX(i), uv.getY(i)]
     uv.setXY(i, left + (right - left) * a, bottom + (top - bottom) * b)
   }
   return geometry

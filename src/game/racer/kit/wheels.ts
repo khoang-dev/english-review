@@ -14,7 +14,7 @@ import type { Trims } from './materials'
 
 /** Wheels with rubber, rim, brake disc and caliper. The outer face looks towards +x. */
 
-export type RimStyle = 'sport' | 'twin' | 'mesh' | 'classic' | 'offroad' | 'slick' | 'retro'
+export type RimStyle = 'twin' | 'classic' | 'offroad'
 
 export interface WheelOptions {
   /** Outer radius of the tyre and its width. */
@@ -45,13 +45,13 @@ function turned(profile: [radius: number, x: number][], segments = 40): BufferGe
 function tyre(radius: number, width: number, rim: number, style: RimStyle): BufferGeometry {
   const half = width / 2
   const wall = radius - rim
-  const groove = style === 'slick' ? 0 : style === 'offroad' ? 0.022 : 0.009
+  const groove = style === 'offroad' ? 0.022 : 0.009
   const tread: [number, number][] = []
-  const bands = style === 'slick' ? 1 : 3
+  const bands = 3
   for (let i = 0; i < bands; i++) {
     const from = -half * 0.78 + (i / bands) * half * 1.56
     const to = -half * 0.78 + ((i + 1) / bands) * half * 1.56
-    const gap = bands > 1 ? half * 0.05 : 0
+    const gap = half * 0.05
     tread.push(
       [radius - groove, from + 0.0001],
       [radius, from + gap],
@@ -86,7 +86,7 @@ function spoke(rim: number, from: number, base: number, end: number, depth: numb
     const t = position.getY(i) / length + 0.5
     position.setXYZ(
       i,
-      position.getX(i) - dish * (1 - t) ** 1.6,
+      position.getX(i) - dish * Math.max(0, 1 - t) ** 1.6,
       from + t * length,
       position.getZ(i) * (base + (end - base) * t),
     )
@@ -125,40 +125,30 @@ export function createWheel(options: WheelOptions): CarWheel {
       [rim * 0.985, half * 0.9],
       [rim * 1.005, half * 0.8],
     ]),
-    style === 'offroad' || style === 'slick' ? spokes : trims.alloy,
+    style === 'offroad' ? spokes : trims.alloy,
   )
 
   const face = half * 0.74
-  const wheelSpokes = (count: number, make: (i: number) => BufferGeometry[]) => {
+  const wheelSpokes = (count: number, make: () => BufferGeometry[]) => {
     for (let i = 0; i < count; i++)
-      for (const geometry of make(i))
+      for (const geometry of make())
         add(geometry.rotateX((i / count) * Math.PI * 2).translate(face, 0, 0), spokes)
   }
   const outer = rim * 0.95
-  if (style === 'sport')
-    wheelSpokes(5, () => [spoke(outer, rim * 0.12, rim * 0.34, rim * 0.2, 0.034, half * 0.42)])
   if (style === 'twin')
     wheelSpokes(5, () =>
       [-0.13, 0.13].map((angle) =>
         spoke(outer, rim * 0.14, rim * 0.15, rim * 0.1, 0.03, half * 0.45).rotateX(angle),
       ),
     )
-  if (style === 'mesh')
-    wheelSpokes(10, (i) => [
-      spoke(outer, rim * 0.16, rim * 0.1, rim * 0.07, 0.026, half * 0.35).rotateX(
-        i % 2 ? 0.1 : -0.1,
-      ),
-    ])
-  if (style === 'slick')
-    wheelSpokes(9, () => [spoke(outer, rim * 0.18, rim * 0.09, rim * 0.12, 0.02, half * 0.55)])
   if (style === 'classic') {
     wheelSpokes(5, () => [spoke(outer, rim * 0.18, rim * 0.42, rim * 0.3, 0.05, half * 0.28)])
     add(
       turned(
         [
-          [0, face + 0.028],
-          [rim * 0.16, face + 0.022],
           [rim * 0.2, face - 0.02],
+          [rim * 0.16, face + 0.022],
+          [0, face + 0.028],
         ],
         24,
       ),
@@ -178,32 +168,6 @@ export function createWheel(options: WheelOptions): CarWheel {
       )
     }
   }
-  if (style === 'retro') {
-    add(
-      turned(
-        [
-          [0, face + 0.03],
-          [rim * 0.32, face + 0.022],
-          [rim * 0.42, face - 0.012],
-          [rim * 0.62, face - 0.03],
-          [rim * 0.93, face + 0.004],
-        ],
-        40,
-      ),
-      spokes,
-    )
-    add(
-      turned(
-        [
-          [0, face + 0.062],
-          [rim * 0.22, face + 0.05],
-          [rim * 0.34, face + 0.02],
-        ],
-        32,
-      ),
-      trims.chrome,
-    )
-  }
   // Hub and bolts
   add(
     new CylinderGeometry(rim * 0.15, rim * 0.17, 0.04, 16)
@@ -211,15 +175,14 @@ export function createWheel(options: WheelOptions): CarWheel {
       .translate(face - 0.004, 0, 0),
     spokes,
   )
-  if (style !== 'retro' && style !== 'slick')
-    for (let i = 0; i < 5; i++)
-      add(
-        new CylinderGeometry(0.011, 0.011, 0.02, 6)
-          .rotateZ(-Math.PI / 2)
-          .translate(face + 0.02, rim * 0.095, 0)
-          .rotateX((i / 5) * Math.PI * 2),
-        trims.chrome,
-      )
+  for (let i = 0; i < 5; i++)
+    add(
+      new CylinderGeometry(0.011, 0.011, 0.02, 6)
+        .rotateZ(-Math.PI / 2)
+        .translate(face + 0.02, rim * 0.095, 0)
+        .rotateX((i / 5) * Math.PI * 2),
+      trims.chrome,
+    )
 
   // Brakes stand still while the wheel turns
   const still = new Group()

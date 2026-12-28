@@ -12,6 +12,7 @@ import {
 } from 'three'
 import type { BufferGeometry, Texture } from 'three'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+import { shared } from '../../shared'
 import { joined } from './build'
 import type { Spot } from './mountain'
 import { dice } from './noise'
@@ -57,11 +58,7 @@ function tuft(x: number, y: number, z: number, wide: number, high: number, seed:
 
 const bush = () =>
   tinted(
-    joined([
-      tuft(0, 0.32, 0, 0.62, 0.5, 1),
-      tuft(0.5, 0.2, 0.2, 0.42, 0.34, 2),
-      tuft(-0.42, 0.18, 0.3, 0.45, 0.32, 3),
-    ]),
+    joined([tuft(0, 0.32, 0, 0.62, 0.5, 1), tuft(0.5, 0.2, 0.2, 0.46, 0.34, 2)]),
     '#36441f',
     '#97a552',
     -0.1,
@@ -93,19 +90,23 @@ function createLeaves(grain: Texture): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uGrain = { value: grain }
+    shader.uniforms.uHorizon = shared.uHorizon
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeaf = position;')
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 vLeaf;\nuniform sampler2D uGrain;',
+        '#include <common>\nvarying vec3 vLeaf;\nuniform sampler2D uGrain;\nuniform vec3 uHorizon;',
       )
       .replace(
         '#include <normal_fragment_maps>',
         `vec4 leaf = texture2D(uGrain, vLeaf.xy * 0.42 + vLeaf.z * 0.31);
         diffuseColor.rgb *= 0.35 + 1.35 * leaf.g;
-        normal = normalize(normal + vec3(leaf.ba - 0.5, 0.0) * 1.7);`,
+        normal = normalize(normal + vec3(leaf.ba - 0.5, 0.0) * 1.7);
+        // Leaves let some of the evening light through
+        totalEmissiveRadiance += diffuseColor.rgb * mix(uHorizon, vec3(0.5), 0.3)
+          * (0.22 + 0.3 * max(0.0, (vec4(normal, 0.0) * viewMatrix).y));`,
       )
   }
   material.customProgramCacheKey = () => 'leaves'

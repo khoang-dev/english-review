@@ -10,8 +10,8 @@ import {
 } from 'three'
 import { cityMaterial } from './paint'
 
-/** How a light behaves: always on, slow red beacon, twinkling bulb, flash of a camera. */
-export const BLINKS = { on: 0, beacon: 1, twinkle: 2, flash: 3, change: 4 } as const
+/** How a light behaves: always on, slow beacon, twinkling bulb, camera flash, rising steam. */
+export const BLINKS = { on: 0, beacon: 1, twinkle: 2, flash: 3, steam: 4 } as const
 
 /** Collects bulbs and soft patches of light in the air; all are drawn in one step. */
 export class Glows {
@@ -70,24 +70,29 @@ const VERTEX = /* glsl */ `
   varying vec2 vAt;
   varying vec3 vLight;
   varying float vSoft;
-  uniform float uTime, uNight, uCalm, uPixel;
+  uniform float uTime, uNight, uCalm, uPixel, uAhead;
   #include <fog_pars_vertex>
   float dice(float n) { return fract(sin(n * 91.7) * 4375.85); }
   void main() {
-    vec4 mvPosition = modelViewMatrix * vec4(spot.xyz, 1.0);
+    vec3 middle = spot.xyz;
+    float puff = fract(uTime * 0.16 + mood.y);
+    if (mood.x > 3.5) middle += vec3(sin(puff * 5.0 + mood.y * 9.0) * 0.4, puff * 5.0, 0.0);
+    vec4 mvPosition = modelViewMatrix * vec4(middle, 1.0);
     float away = -mvPosition.z;
     // Small lights stay at least a pixel wide, but get weaker
     float least = away * uPixel;
     float size = max(spot.w * 0.5, least);
     float share = spot.w * 0.5 / size;
     vSoft = mood.z;
-    vLight = look * share * share * uNight;
+    vLight = look * share * uNight;
     float time = uTime * (1.0 - 0.6 * uCalm);
-    if (mood.x > 3.5) vLight *= 0.55 + 0.45 * cos(vec3(0.0, 2.1, 4.2) + time * 0.7 + mood.y);
+    if (mood.x > 3.5) vLight *= smoothstep(0.0, 0.25, puff) * (1.0 - puff);
     else if (mood.x > 2.5) vLight *= (1.0 - uCalm) * step(0.985, dice(floor(time * 11.0) + mood.y * 57.0));
     else if (mood.x > 1.5) vLight *= 0.7 + 0.3 * sin(time * 3.0 + mood.y * 40.0);
     else if (mood.x > 0.5) vLight *= smoothstep(-0.2, 0.5, sin(time * 2.4 + mood.y * 6.3));
     vLight *= mix(1.0, smoothstep(0.35 * spot.w, 1.8 * spot.w, away), vSoft);
+    // They come up slowly before their stretch of the street is hidden
+    vLight *= smoothstep(uAhead, uAhead * 0.75, away);
     // Stand a little in front of the wall behind
     mvPosition.xyz *= 1.0 - min(0.45 * spot.w / max(away, 1.0), 0.3);
     mvPosition.xy += position.xy * size * (1.0 - min(0.45 * spot.w / max(away, 1.0), 0.3));
@@ -118,10 +123,15 @@ const FRAGMENT = /* glsl */ `
   }
 `
 
-/** `haze` is how much of the usual fog dims the lights. */
-export function createGlowMaterial(calm: boolean, haze = 0.7) {
+/** `haze` is how much of the usual fog dims the lights, `ahead` from where they are seen. */
+export function createGlowMaterial(calm: boolean, ahead: number, haze = 0.7) {
   return cityMaterial(
-    { uCalm: { value: calm ? 1 : 0 }, uHaze: { value: haze }, uPixel: { value: 0.0011 } },
+    {
+      uCalm: { value: calm ? 1 : 0 },
+      uHaze: { value: haze },
+      uPixel: { value: 0.0026 },
+      uAhead: { value: ahead },
+    },
     {
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,

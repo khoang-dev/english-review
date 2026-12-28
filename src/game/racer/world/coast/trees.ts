@@ -239,6 +239,12 @@ export function createTrees(material: Material, detail: Detail) {
     [1003, 40, 1.1],
     [1088, 33, 1],
     [-60, 27, 1.05],
+    [-190, 5, 0.9],
+    [-196, -9, 1.05],
+    [-204, 14, 1.15],
+    [-214, -2, 1.2],
+    [-188, 21, 0.85],
+    [-193, -22, 0.9],
     [-88, 38, 1.2],
     [20, 33, 1],
   ] as const)
@@ -317,8 +323,8 @@ export function createTrees(material: Material, detail: Detail) {
     far: number,
   ) =>
     crowd.draw(
-      { geometry: make(near), material, reach: detail.phone ? reach * 0.6 : reach, shadow: true },
-      { geometry: make(0.18), material, reach: detail.phone ? far * 0.62 : far },
+      { geometry: make(near), material, reach: detail.phone ? reach * 0.45 : reach, shadow: true },
+      { geometry: make(0.18), material, reach: detail.phone ? far * 0.55 : far },
     )
   return [
     both(cypresses, cypress, 85, 800),

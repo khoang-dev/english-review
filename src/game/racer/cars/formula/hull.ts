@@ -141,7 +141,7 @@ function addAirBox(add: Add, looks: Looks) {
   )
   const loop = [...side, ...lip, ...side.slice(1).reverse().map(flipX)]
   const centre = new Vector3(0, 0.875, corner.z)
-  add(looks.gloss, tube(loop, 0.0085, true))
+  add(looks.carbon, tube(loop, 0.0085, true))
   add(
     looks.dark,
     duct([...loop, loop[0]!], centre, [
@@ -174,7 +174,7 @@ function addAirBox(add: Add, looks: Looks) {
 
 function addInlets(add: Add, looks: Looks) {
   const edge = steps(26, VALLEY, 1).map((v) => cover.at(0, v))
-  add(looks.gloss, both(tube(edge, 0.0085)))
+  add(looks.carbon, both(tube(edge, 0.0085)))
   const inner = edge.at(-1)!
   const wall = steps(4, 0, 1).map((t) => inner.clone().lerp(edge[0]!, t))
   const centre = new Vector3(0.5, 0.49, 0)
