@@ -50,6 +50,12 @@ function speak(text: string, rate = 0.95) {
   synth.speak(utterance)
 }
 
+function stop() {
+  if (!speechSupported) return
+  window.speechSynthesis.cancel()
+  speaking.value = null
+}
+
 export function useSpeech() {
-  return { supported: speechSupported, speaking, speak }
+  return { supported: speechSupported, speaking, speak, stop }
 }

@@ -23,9 +23,10 @@ export interface SessionPlan {
 const LADDER: Record<ExerciseKind, number> = {
   flashcard: 0,
   quiz: 1,
-  blank: 2,
-  dictation: 3,
-  rewrite: 4,
+  speaking: 2,
+  blank: 3,
+  dictation: 4,
+  rewrite: 5,
 }
 
 /** The sentence or word an exercise is about: its id without the kind. */

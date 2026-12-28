@@ -39,10 +39,11 @@ const allItems = computed(() => [
   ...exercises.value.rewrite,
 ])
 
-// Dictation is listening practice, not a mistake to fix: it stays out of the mastery count
+// Dictation and speaking are not mistakes to fix: they stay out of the mastery count
 const toReview = computed(() => ({
   ...filterExercises(exercises.value, (e) => needsReview(e.id)),
   dictation: [],
+  speaking: [],
 }))
 const toReviewCount = computed(() => exerciseCount(toReview.value))
 const mastery = computed(() => {

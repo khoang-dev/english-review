@@ -32,5 +32,7 @@ export function describeExercise(exercise: Exercise): ExerciseSummary {
         title: exercise.note ?? 'A sentence to type',
         detail: 'Listen and type the sentence',
       }
+    case 'speaking':
+      return { title: exercise.text, detail: exercise.note }
   }
 }

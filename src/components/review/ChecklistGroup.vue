@@ -110,7 +110,7 @@ function practiseLeft() {
 
     <div v-if="open" class="flex flex-col gap-2 px-3 pb-3">
       <p v-if="!playable" class="text-sm text-slate-600">
-        This browser can't read aloud, so dictation needs another browser.
+        This browser can't read aloud, so {{ mode.label.toLowerCase() }} needs another browser.
       </p>
       <a-button v-else-if="fresh.length || wrong.length" size="large" block @click="practiseLeft">
         {{ practiseLabel }}

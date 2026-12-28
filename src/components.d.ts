@@ -86,6 +86,7 @@ declare module 'vue' {
     SessionDrawer: typeof import('./components/practice/SessionDrawer.vue')['default']
     SessionPlayer: typeof import('./components/practice/SessionPlayer.vue')['default']
     SpeakButton: typeof import('./components/SpeakButton.vue')['default']
+    SpeakingExercise: typeof import('./components/practice/SpeakingExercise.vue')['default']
     SpellingBoard: typeof import('./components/game/christmas/SpellingBoard.vue')['default']
     StatTile: typeof import('./components/ui/StatTile.vue')['default']
     StrengthsCard: typeof import('./components/review/StrengthsCard.vue')['default']

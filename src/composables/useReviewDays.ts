@@ -33,9 +33,14 @@ function dayExercises(date: string): ExerciseSet {
 }
 
 function ids(set: ExerciseSet): string[] {
-  return [...set.flashcards, ...set.quiz, ...set.blanks, ...set.rewrite, ...set.dictation].map(
-    (exercise) => exercise.id,
-  )
+  return [
+    ...set.flashcards,
+    ...set.quiz,
+    ...set.blanks,
+    ...set.rewrite,
+    ...set.dictation,
+    ...set.speaking,
+  ].map((exercise) => exercise.id)
 }
 
 export function useReviewDays() {

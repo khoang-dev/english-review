@@ -52,7 +52,7 @@ const firstLeft = computed(
 /** The day's exercises in `state` that can be practised in this browser. */
 function inState(state: ItemState): ExerciseSet {
   const set = filterExercises(props.info.exercises, ({ id }) => stateOf(id) === state)
-  return canPractise('dictation') ? set : { ...set, dictation: [] }
+  return canPractise('dictation') ? set : { ...set, dictation: [], speaking: [] }
 }
 const fresh = computed(() => inState('new'))
 const wrong = computed(() => inState('wrong'))

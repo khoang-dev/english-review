@@ -7,7 +7,7 @@ import type {
   Flashcard,
   QuizQuestion,
 } from '@/types/exercise'
-import { parseBlanks } from '@/data/exercises'
+import { buildSpeaking, parseBlanks } from '@/data/exercises'
 import { shuffle } from '@/utils/text'
 
 /**
@@ -2228,5 +2228,12 @@ export function getVocabExercises(day: VocabDay): ExerciseSet {
         ]
       : [],
   )
-  return { flashcards, quiz, blanks, rewrite: [], dictation }
+  return {
+    flashcards,
+    quiz,
+    blanks,
+    rewrite: [],
+    dictation,
+    speaking: buildSpeaking(dictation),
+  }
 }

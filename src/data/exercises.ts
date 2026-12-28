@@ -7,6 +7,7 @@ import type {
   Flashcard,
   QuizQuestion,
   RewriteExercise,
+  SpeakingExercise,
 } from '@/types/exercise'
 import { splitPhrases, wordCount } from '@/utils/text'
 
@@ -163,6 +164,15 @@ function buildDictation(lesson: Lesson): DictationExercise[] {
   }))
 }
 
+/** Say each dictation sentence aloud. */
+export function buildSpeaking(dictation: DictationExercise[]): SpeakingExercise[] {
+  return dictation.map((item) => ({
+    ...item,
+    id: item.id.replace(`${item.lessonId}:dictation:`, `${item.lessonId}:speaking:`),
+    kind: 'speaking',
+  }))
+}
+
 export function getExercises(lesson: Lesson): ExerciseSet {
   return {
     flashcards: buildFlashcards(lesson),
@@ -170,6 +180,7 @@ export function getExercises(lesson: Lesson): ExerciseSet {
     blanks: buildBlanks(lesson),
     rewrite: buildRewrite(lesson),
     dictation: buildDictation(lesson),
+    speaking: buildSpeaking(buildDictation(lesson)),
   }
 }
 
@@ -181,6 +192,7 @@ export function mergeExercises(sets: ExerciseSet[]): ExerciseSet {
     blanks: sets.flatMap((set) => set.blanks),
     rewrite: sets.flatMap((set) => set.rewrite),
     dictation: sets.flatMap((set) => set.dictation),
+    speaking: sets.flatMap((set) => set.speaking),
   }
 }
 
@@ -195,6 +207,7 @@ export function filterExercises(
     blanks: set.blanks.filter(keep),
     rewrite: set.rewrite.filter(keep),
     dictation: set.dictation.filter(keep),
+    speaking: set.speaking.filter(keep),
   }
 }
 
@@ -204,6 +217,7 @@ export function exerciseCount(set: ExerciseSet): number {
     set.quiz.length +
     set.blanks.length +
     set.rewrite.length +
-    set.dictation.length
+    set.dictation.length +
+    set.speaking.length
   )
 }

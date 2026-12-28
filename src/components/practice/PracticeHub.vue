@@ -5,6 +5,7 @@ import FlashcardDeck from './FlashcardDeck.vue'
 import QuizExercise from './QuizExercise.vue'
 import RewriteExercise from './RewriteExercise.vue'
 import DictationExercise from './DictationExercise.vue'
+import SpeakingExercise from './SpeakingExercise.vue'
 import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
 import { availableModes } from './modes'
 import type { ExerciseSet, PracticeTab } from '@/types/exercise'
@@ -41,7 +42,8 @@ const tab = ref<PracticeTab>(
       <QuizExercise v-else-if="tab === 'quiz'" key="quiz" :questions="set.quiz" />
       <FillBlanks v-else-if="tab === 'blanks'" key="blanks" :items="set.blanks" />
       <RewriteExercise v-else-if="tab === 'rewrite'" key="rewrite" :items="set.rewrite" />
-      <DictationExercise v-else key="dictation" :items="set.dictation" />
+      <DictationExercise v-else-if="tab === 'dictation'" key="dictation" :items="set.dictation" />
+      <SpeakingExercise v-else key="speaking" :items="set.speaking" />
     </template>
 
     <p v-else class="py-10 text-center text-base text-slate-600">Nothing to practise here yet.</p>

@@ -6,6 +6,7 @@ import { useProgress } from '@/composables/useProgress'
 import { nextPart } from '@/data/courses'
 import { DAILY_GOAL } from '@/utils/goal'
 import DictationExercise from './DictationExercise.vue'
+import SpeakingExercise from './SpeakingExercise.vue'
 import FillBlanks from './FillBlanks.vue'
 import FlashcardDeck from './FlashcardDeck.vue'
 import QuizExercise from './QuizExercise.vue'
@@ -40,7 +41,8 @@ const next = computed(() => nextPart(courses.courses))
       <QuizExercise v-else-if="current.kind === 'quiz'" :key="index" :questions="[current]" />
       <FillBlanks v-else-if="current.kind === 'blank'" :key="index" :items="[current]" />
       <RewriteExercise v-else-if="current.kind === 'rewrite'" :key="index" :items="[current]" />
-      <DictationExercise v-else :key="index" :items="[current]" />
+      <DictationExercise v-else-if="current.kind === 'dictation'" :key="index" :items="[current]" />
+      <SpeakingExercise v-else :key="index" :items="[current]" />
     </template>
 
     <div v-else class="flex grow flex-col items-center justify-center gap-5 py-6 text-center">
