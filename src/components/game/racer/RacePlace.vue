@@ -41,7 +41,7 @@ watch(
       v-if="change"
       :key="place"
       :class="[
-        'absolute top-1/2 left-full ml-1.5 -translate-y-1/2 animate-count md:top-full md:left-1/2 md:mt-5 md:ml-0 md:-translate-x-1/2 md:text-4xl text-2xl text-shadow-md [animation-duration:1.6s] motion-reduce:hidden',
+        'absolute top-1/2 left-full z-10 -ml-1 -translate-y-1/2 animate-count md:top-full md:left-1/2 md:mt-5 md:ml-0 md:-translate-x-1/2 md:text-4xl text-2xl text-shadow-md [animation-duration:1.6s] motion-reduce:hidden',
         change === 'up' ? 'text-emerald-300' : 'text-rose-300',
       ]"
     >

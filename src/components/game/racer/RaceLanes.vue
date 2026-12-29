@@ -56,7 +56,7 @@ function size(option: string) {
   if (longest <= 9) return 'text-[length:min(1.25rem,17cqi)]'
   if (longest <= 11.5) return 'text-[length:min(1.25rem,15cqi)]'
   if (longest <= 13) return 'text-[length:min(1.25rem,13.8cqi)]'
-  return 'text-[length:min(1.25rem,12.5cqi)] tracking-tight'
+  return 'text-[length:min(1.25rem,12cqi)] tracking-tight'
 }
 </script>
 
@@ -83,7 +83,7 @@ function size(option: string) {
           v-if="round"
           :key="round.id"
           :class="[
-            'block animate-pop px-1 md:px-3 leading-[1.15] font-extrabold break-words motion-reduce:animate-none',
+            'block animate-pop px-1 leading-[1.15] font-extrabold break-words motion-reduce:animate-none',
             size(round.options[i] ?? ''),
           ]"
         >

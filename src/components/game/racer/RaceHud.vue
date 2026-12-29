@@ -41,20 +41,66 @@ const tone = computed(() => {
 </script>
 
 <template>
-  <!-- Swipes on the picture change lane, so only the buttons take taps -->
+  <!-- Swipes on the picture change lane, so only the buttons take taps. Points and speed are in the
+       upper corners on phones, where they don't cover the car, and beside the lanes on wide screens -->
   <div
-    class="pointer-events-none absolute inset-0 isolate flex flex-col justify-between gap-2 p-2 sm:p-4"
+    class="pointer-events-none absolute inset-0 isolate grid overflow-clip grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[auto_auto_1fr] gap-2 p-2 sm:p-4 md:grid-cols-[1fr_minmax(0,36rem)_1fr] md:grid-rows-[auto_1fr] md:gap-4"
   >
-    <!-- Beside each other on wide screens, the question in the middle -->
-    <div
-      class="grid grid-cols-[1fr_auto] items-start gap-2 md:grid-cols-[1fr_minmax(0,28rem)_1fr] lg:grid-cols-[1fr_minmax(0,30rem)_1fr] md:gap-4"
+    <RacePlace class="justify-self-start" :place="place" :cars="cars" />
+    <GlassPanel
+      class="flex h-11 flex-col justify-center rounded-2xl px-2 md:w-80 md:justify-self-center md:px-4"
       data-covers="top"
     >
-      <RacePlace class="justify-self-start" :place="place" :cars="cars" />
-      <GlassPanel
-        :tone="tone"
-        class="col-span-2 row-start-2 rounded-3xl px-3 pt-2 pb-2.5 transition-shadow md:col-span-1 md:col-start-2 md:row-start-1 md:px-5 md:py-3"
+      <RouteMap :progress="progress" :rivals="rivals" />
+    </GlassPanel>
+    <div class="flex gap-2 justify-self-end">
+      <RoundButton
+        :label="sound ? 'Turn sound off' : 'Turn sound on'"
+        @click="$emit('toggleSound')"
       >
+        <span class="relative grid place-items-center">
+          <SoundOutlined />
+          <!-- Struck through when off -->
+          <span v-if="!sound" class="absolute h-0.5 w-6 rotate-45 rounded-full bg-rose-400" />
+        </span>
+      </RoundButton>
+      <RoundButton label="Pause" @click="$emit('pause')"><PauseOutlined /></RoundButton>
+    </div>
+
+    <GlassPanel
+      class="col-start-1 row-start-2 flex items-center gap-2 self-start justify-self-start rounded-2xl px-3 py-1.5 md:self-end md:px-4"
+    >
+      <p class="leading-none">
+        <!-- A new key plays the pop again -->
+        <span
+          :key="points"
+          class="block animate-pop text-2xl leading-none font-black italic tabular-nums motion-reduce:animate-none md:text-4xl"
+          >{{ points }}</span
+        >
+        <span class="text-xs font-bold text-dusk-200 md:text-sm">points</span>
+      </p>
+      <p
+        v-if="combo > 1"
+        :key="combo"
+        class="flex animate-pop items-center gap-0.5 text-base font-black text-ember-300 tabular-nums motion-reduce:animate-none md:text-xl"
+        :aria-label="`${combo} right in a row`"
+      >
+        <FireFilled /> {{ combo }}
+      </p>
+    </GlassPanel>
+    <Speedometer
+      class="col-start-3 row-start-2 self-start justify-self-end md:self-end"
+      :speed="speed"
+      :boost="boost"
+    />
+
+    <!-- The question right above its answers: one glance is enough. The car drives on the upper edge
+         of the buttons, so there is some room in between -->
+    <div
+      class="col-span-3 row-start-3 flex flex-col gap-3.5 self-end md:col-span-1 md:col-start-2 md:row-start-2"
+      data-covers="bottom"
+    >
+      <GlassPanel :tone="tone" class="rounded-3xl px-3 py-2 transition-shadow md:px-5 md:py-3">
         <RacePrompt
           :round="round"
           :chosen="chosen"
@@ -64,56 +110,8 @@ const tone = computed(() => {
           :combo="combo"
           :idle="progress > 0.1 ? 'Go for the finish line!' : 'Get ready…'"
         />
-        <RouteMap class="mt-1.5 md:mt-2" :progress="progress" :rivals="rivals" />
       </GlassPanel>
-      <div class="flex gap-2 justify-self-end">
-        <RoundButton
-          :label="sound ? 'Turn sound off' : 'Turn sound on'"
-          @click="$emit('toggleSound')"
-        >
-          <span class="relative grid place-items-center">
-            <SoundOutlined />
-            <!-- Struck through when off -->
-            <span v-if="!sound" class="absolute h-0.5 w-6 rotate-45 rounded-full bg-rose-400" />
-          </span>
-        </RoundButton>
-        <RoundButton label="Pause" @click="$emit('pause')"><PauseOutlined /></RoundButton>
-      </div>
-    </div>
-
-    <div
-      class="grid grid-cols-2 items-end gap-x-4 gap-y-4 md:grid-cols-[1fr_minmax(0,36rem)_1fr] md:gap-y-0"
-    >
-      <GlassPanel
-        class="flex items-center gap-2 justify-self-start rounded-2xl px-3 py-1.5 md:px-4"
-      >
-        <p class="leading-none">
-          <!-- A new key plays the pop again -->
-          <span
-            :key="points"
-            class="block animate-pop text-2xl leading-none font-black italic tabular-nums motion-reduce:animate-none md:text-4xl"
-            >{{ points }}</span
-          >
-          <span class="text-xs font-bold text-dusk-200 md:text-sm">points</span>
-        </p>
-        <p
-          v-if="combo > 1"
-          :key="combo"
-          class="flex animate-pop items-center gap-0.5 text-base font-black text-ember-300 tabular-nums motion-reduce:animate-none md:text-xl"
-          :aria-label="`${combo} right in a row`"
-        >
-          <FireFilled /> {{ combo }}
-        </p>
-      </GlassPanel>
-      <Speedometer class="justify-self-end md:order-1" :speed="speed" :boost="boost" />
-      <RaceLanes
-        class="col-span-2 md:col-span-1"
-        data-covers="bottom"
-        :round="round"
-        :lane="lane"
-        :chosen="chosen"
-        @choose="$emit('choose', $event)"
-      />
+      <RaceLanes :round="round" :lane="lane" :chosen="chosen" @choose="$emit('choose', $event)" />
     </div>
   </div>
 </template>

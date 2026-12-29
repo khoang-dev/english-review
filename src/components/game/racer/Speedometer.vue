@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import GlassPanel from './GlassPanel.vue'
 
-/** Round dial; it glows while nitro burns. Decoration, so it is silent for screen readers. */
+/**
+ * A round dial; on phones a small box, which leaves the words over the road in sight. It glows while
+ * nitro burns. Decoration, so it is silent for screen readers.
+ */
 const props = defineProps<{
   /** km/h, 0 to 400. */
   speed: number
@@ -19,13 +23,26 @@ const share = computed(() => Math.min(1, Math.max(0, props.speed / TOP_SPEED)))
 </script>
 
 <template>
-  <div class="relative size-22 md:size-36" aria-hidden="true">
+  <div class="relative md:size-36" aria-hidden="true">
     <!-- Only its opacity changes, so the glow costs next to nothing -->
     <div
-      class="absolute -inset-3 rounded-full bg-radial from-ember-500 from-40% to-transparent to-70% transition-opacity duration-200"
+      class="absolute -inset-4 rounded-full bg-radial md:-inset-3 from-ember-500 from-40% to-transparent to-70% transition-opacity duration-200"
       :style="{ opacity: boost }"
     />
-    <svg viewBox="0 0 120 120" class="absolute inset-0 size-full">
+    <GlassPanel
+      class="relative overflow-hidden rounded-2xl px-3 py-1.5 text-right leading-none md:hidden"
+    >
+      <span class="block min-w-11 text-2xl leading-none font-black italic tabular-nums">{{
+        speed
+      }}</span>
+      <span class="text-xs font-bold text-dusk-200">km/h</span>
+      <!-- Runtime value: how close to the top speed -->
+      <div
+        class="absolute inset-x-0 bottom-0 h-1 origin-left bg-linear-to-r from-ember-300 to-ember-500 transition-[scale] duration-150 ease-linear motion-reduce:transition-none"
+        :style="{ scale: `${share} 1` }"
+      />
+    </GlassPanel>
+    <svg viewBox="0 0 120 120" class="absolute inset-0 hidden size-full md:block">
       <defs>
         <linearGradient id="speed-arc" x1="0" x2="1">
           <stop offset="0.1" class="[stop-color:var(--color-ember-300)]" />
@@ -42,7 +59,7 @@ const share = computed(() => Math.min(1, Math.max(0, props.speed / TOP_SPEED)))
         y1="18"
         y2="22"
         :transform="`rotate(${((n - 1) / TICKS - 0.5) * SWEEP} 60 60)`"
-        class="hidden stroke-white/50 stroke-[1.5] md:block"
+        class="stroke-white/50 stroke-[1.5]"
       />
       <!-- Runtime values: how much of the arc is filled, and where its bright tip is -->
       <path
@@ -60,11 +77,9 @@ const share = computed(() => Math.min(1, Math.max(0, props.speed / TOP_SPEED)))
         <circle cx="60" cy="10" r="5" class="fill-white" />
       </g>
     </svg>
-    <div class="absolute inset-0 grid content-center justify-items-center text-white">
-      <span class="text-2xl leading-none font-black italic tabular-nums md:text-4xl">{{
-        speed
-      }}</span>
-      <span class="text-xs font-bold text-dusk-200 md:text-sm">km/h</span>
+    <div class="absolute inset-0 hidden content-center justify-items-center text-white md:grid">
+      <span class="text-4xl leading-none font-black italic tabular-nums">{{ speed }}</span>
+      <span class="text-sm font-bold text-dusk-200">km/h</span>
     </div>
   </div>
 </template>
